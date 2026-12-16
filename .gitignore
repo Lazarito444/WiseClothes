@@ -1,0 +1,43 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vs/
+.vscode/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# .NET
+bin/
+obj/
+TestResults/
+artifacts/
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+npm-debug.log*
+
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+
+# Local config & secrets (never commit real values; use *.example)
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+appsettings.*.Development.local.json
+
+# Coverage / misc
+coverage/
+*.log

@@ -1,0 +1,23 @@
+# .NET code style for src/api, enforced at build time via
+# EnforceCodeStyleInBuild + TreatWarningsAsErrors in Directory.Build.props.
+# No `root = true` on purpose: general formatting rules are inherited from
+# the repo-root .editorconfig.
+
+[*.cs]
+# Ban `var` everywhere: always write the explicit type (IDE0008).
+csharp_style_var_for_everything = false:error
+csharp_style_var_elsewhere = false:error
+csharp_style_var_when_type_is_exactly_the_same = false:error
+dotnet_diagnostic.IDE0008.severity = error
+
+# Unused using directives are errors (IDE0005; CS8019 is also promoted to
+# an error by TreatWarningsAsErrors).
+dotnet_diagnostic.IDE0005.severity = error
+
+# Unnecessary value assignments / unused parameters are errors.
+dotnet_diagnostic.IDE0059.severity = error
+dotnet_diagnostic.IDE0060.severity = error
+
+# Missing XML documentation for non-private members is an error
+# (backstop for the CS1591 promotion via TreatWarningsAsErrors).
+dotnet_diagnostic.CS1591.severity = error

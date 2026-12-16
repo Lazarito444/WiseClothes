@@ -1,0 +1,10 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- TargetFramework / Nullable / ImplicitUsings come from Directory.Build.props. -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\WiseClothes.Application\WiseClothes.Application.csproj" />
+    <ProjectReference Include="..\WiseClothes.Domain\WiseClothes.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

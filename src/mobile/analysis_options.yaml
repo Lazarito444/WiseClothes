@@ -1,0 +1,46 @@
+# Analyzer config for WiseClothes mobile.
+# `flutter analyze` surfaces errors, warnings, and lints; the `errors:` map
+# below promotes the diagnostics we care about to errors (failures), and on
+# top of flutter_lints we enable: docs on every non-private member, final
+# over `var`, package imports only, and unused-import/variable errors.
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+  errors:
+    # Unused code/imports are build failures, not warnings.
+    unused_import: error
+    unnecessary_import: error
+    unused_local_variable: error
+    unused_field: error
+    unused_element: error
+    dead_code: error
+    deprecated_member_use: error
+    # Missing documentation on non-private (public) members.
+    public_member_api_docs: error
+    # `var` that could be `final` (Dart's no-var equivalent).
+    prefer_final_locals: error
+    prefer_final_in_for_each: error
+    prefer_final_fields: error
+    # No relative imports: always use package: imports.
+    always_use_package_imports: error
+    avoid_relative_lib_imports: error
+
+linter:
+  rules:
+    # Documentation required on every non-private member.
+    public_member_api_docs: true
+    # Prefer `final` over `var` wherever possible.
+    prefer_final_locals: true
+    prefer_final_in_for_each: true
+    prefer_final_fields: true
+    # Package imports only; relative imports are banned.
+    always_use_package_imports: true
+    avoid_relative_lib_imports: true

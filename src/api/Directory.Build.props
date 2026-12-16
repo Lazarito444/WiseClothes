@@ -1,0 +1,32 @@
+<Project>
+
+  <!--
+    Shared settings for every project under src/api (auto-imported by MSBuild).
+    Individual .csproj files only carry project-specific items (references,
+    UserSecretsId, IsPackable, global usings).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+
+    <!-- Every compiler/analyzer warning is an error, including CS1591
+         (missing XML documentation for non-private members, enabled via
+         GenerateDocumentationFile below). -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+
+    <!-- IDE code-style rules from .editorconfig are enforced during build,
+         not only in the editor (e.g. IDE0008 bans `var`, IDE0005 bans
+         unused using directives). -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+
+    <!-- Generates the XML documentation file; with TreatWarningsAsErrors
+         this makes CS1591 (missing XML doc for publicly visible /
+         non-private members) a build error. Private members are exempt. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
+</Project>

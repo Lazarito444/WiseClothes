@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WiseClothes.Api/WiseClothes.Api.csproj" />
+    <Project Path="src/WiseClothes.Application/WiseClothes.Application.csproj" />
+    <Project Path="src/WiseClothes.Domain/WiseClothes.Domain.csproj" />
+    <Project Path="src/WiseClothes.Infrastructure/WiseClothes.Infrastructure.csproj" />
+    <Project Path="src/WiseClothes.Worker/WiseClothes.Worker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WiseClothes.IntegrationTests/WiseClothes.IntegrationTests.csproj" />
+    <Project Path="tests/WiseClothes.UnitTests/WiseClothes.UnitTests.csproj" />
+  </Folder>
+</Solution>
