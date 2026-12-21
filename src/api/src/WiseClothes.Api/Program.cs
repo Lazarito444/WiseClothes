@@ -16,6 +16,14 @@ string connectionString = builder.Configuration.GetConnectionString("Default")
     ?? "Host=localhost;Port=5432;Database=wiseclothes;Username=wiseclothes;Password=wiseclothes_dev";
 string? databaseProvider = builder.Configuration["Database:Provider"];
 string storageRoot = builder.Configuration["Storage:RootPath"] ?? "data/uploads";
+string? storageProvider = builder.Configuration["Storage:Provider"];
+string? azureConnectionString = builder.Configuration["Storage:AzureConnectionString"];
+string? azureContainerName = builder.Configuration["Storage:AzureContainerName"];
+string? stripeSecretKey = builder.Configuration["Stripe:SecretKey"];
+string? stripeWebhookSecret = builder.Configuration["Stripe:WebhookSecret"];
+string? stripePriceId = builder.Configuration["Stripe:PriceId"];
+string stripeSuccessUrl = builder.Configuration["Stripe:SuccessUrl"] ?? "http://localhost:4200/profile?checkout=success";
+string stripeCancelUrl = builder.Configuration["Stripe:CancelUrl"] ?? "http://localhost:4200/profile?checkout=cancelled";
 if (!Path.IsPathRooted(storageRoot))
 {
     storageRoot = Path.Combine(builder.Environment.ContentRootPath, storageRoot);
@@ -48,7 +56,13 @@ builder.Services.AddWiseClothesInfrastructure(
     jwtSigningKey,
     jwtIssuer,
     jwtAudience,
-    registerScanHostedService: true);
+    registerScanHostedService: true,
+    storageProvider: storageProvider,
+    azureConnectionString: azureConnectionString,
+    azureContainerName: azureContainerName,
+    stripeSecretKey: stripeSecretKey,
+    stripeWebhookSecret: stripeWebhookSecret,
+    stripePriceId: stripePriceId);
 builder.Services.AddScoped<AuthService>(provider => new AuthService(
     provider.GetRequiredService<IAppDbContext>(),
     provider.GetRequiredService<IPasswordHasher>(),
@@ -187,6 +201,16 @@ api.MapPost("/me/entitlement/activate", async (HttpContext context, AuthService 
     User user = await CurrentUserAsync(context, service, ct);
     return Results.Ok(await service.ActivatePremiumDevAsync(user, ct));
 }).WithName("ActivatePremiumDev").WithSummary("Development-only Premium activation (30 days)");
+api.MapPost("/me/entitlement/checkout", async (HttpContext context, CheckoutRequest? request, AuthService auth, BillingService billing, CancellationToken ct) =>
+{
+    User user = await CurrentUserAsync(context, auth, ct);
+    CheckoutSessionResult session = await billing.CreateCheckoutSessionAsync(
+        user,
+        string.IsNullOrWhiteSpace(request?.SuccessUrl) ? stripeSuccessUrl : request.SuccessUrl,
+        string.IsNullOrWhiteSpace(request?.CancelUrl) ? stripeCancelUrl : request.CancelUrl,
+        ct);
+    return Results.Ok(session);
+}).WithName("CreatePremiumCheckout").WithSummary("Create a Stripe Checkout session for Premium");
 api.MapPost("/me/invite-codes", async (HttpContext context, CreateInviteRequest request, AuthService service, CancellationToken ct) =>
 {
     User user = await CurrentUserAsync(context, service, ct);
@@ -369,6 +393,16 @@ api.MapPost("/community/posts/{postId:guid}/recreate", async (HttpContext contex
     return Results.Created($"/api/v1/outfits/{recreated.Outfit.Id}", recreated);
 }).WithName("RecreateCommunityPost").WithSummary("Recreate from your own closet (free)");
 
+// ---- Billing webhook (Stripe; signature-verified, anonymous by design) ----
+app.MapPost("/billing/webhook", async (HttpContext context, BillingService billing, CancellationToken ct) =>
+{
+    using StreamReader reader = new StreamReader(context.Request.Body);
+    string payload = await reader.ReadToEndAsync(ct);
+    string signature = context.Request.Headers["Stripe-Signature"].ToString();
+    BillingEventKind kind = await billing.HandleWebhookAsync(payload, signature, ct);
+    return Results.Ok(new { received = true, kind = kind.ToString() });
+}).AllowAnonymous().WithName("StripeWebhook").WithSummary("Stripe billing webhook (signature verified)");
+
 // ---- Development seed (Development environment only) ----
 if (app.Environment.IsDevelopment())
 {
@@ -483,6 +517,11 @@ static OutfitDto OutfitForApi(Outfit outfit) => Mapping.ToDto(outfit);
 public partial class Program
 {
 }
+
+/// <summary>Stripe checkout creation request (URLs fall back to server config).</summary>
+/// <param name="SuccessUrl">Redirect URL after payment.</param>
+/// <param name="CancelUrl">Redirect URL on cancellation.</param>
+internal sealed record CheckoutRequest(string? SuccessUrl, string? CancelUrl);
 
 /// <summary>Invite-code creation request.</summary>
 /// <param name="MaxUses">Maximum redemptions.</param>

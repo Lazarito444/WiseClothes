@@ -74,6 +74,9 @@ public sealed class WiseClothesDbContext : DbContext, IAppDbContext
             entity.Property(u => u.Locale).HasMaxLength(16);
             entity.Property(u => u.TimeZoneId).HasMaxLength(64);
             entity.Property(u => u.PreferredCityId).HasMaxLength(64);
+            entity.Property(u => u.StripeCustomerId).HasMaxLength(128);
+            entity.Property(u => u.StripeSubscriptionId).HasMaxLength(128);
+            entity.HasIndex(u => u.StripeCustomerId);
             entity.Property(u => u.SubscriptionTier).HasConversion<string>();
             entity.Property(u => u.TemperatureUnit).HasConversion<string>();
             entity.Property(u => u.DefaultSizeSystem).HasConversion<string>();

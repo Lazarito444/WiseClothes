@@ -22,7 +22,10 @@ builder.Services.AddWiseClothesInfrastructure(
     jwtSigningKey,
     jwtIssuer,
     jwtAudience,
-    registerScanHostedService: true);
+    registerScanHostedService: true,
+    storageProvider: builder.Configuration["Storage:Provider"],
+    azureConnectionString: builder.Configuration["Storage:AzureConnectionString"],
+    azureContainerName: builder.Configuration["Storage:AzureContainerName"]);
 
 IHost host = builder.Build();
 host.Run();

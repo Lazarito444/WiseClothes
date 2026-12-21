@@ -54,6 +54,12 @@ public sealed class User
     /// </summary>
     public DateTimeOffset? PremiumExpiresAtUtc { get; set; }
 
+    /// <summary>Gets or sets the Stripe customer id, if billing is linked.</summary>
+    public string? StripeCustomerId { get; set; }
+
+    /// <summary>Gets or sets the Stripe subscription id, if subscribed.</summary>
+    public string? StripeSubscriptionId { get; set; }
+
     /// <summary>Gets or sets the account creation timestamp (UTC).</summary>
     public DateTimeOffset CreatedAtUtc { get; set; }
 

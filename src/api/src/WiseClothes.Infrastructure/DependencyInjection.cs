@@ -20,6 +20,12 @@ public static class InfrastructureServiceCollectionExtensions
     /// <param name="jwtIssuer">JWT issuer.</param>
     /// <param name="jwtAudience">JWT audience.</param>
     /// <param name="registerScanHostedService">Whether to host scan polling in this process.</param>
+    /// <param name="storageProvider">Local (default) or AzureBlob.</param>
+    /// <param name="azureConnectionString">Azure Blob connection string (AzureBlob only).</param>
+    /// <param name="azureContainerName">Azure Blob container name.</param>
+    /// <param name="stripeSecretKey">Stripe secret key (billing disabled when empty).</param>
+    /// <param name="stripeWebhookSecret">Stripe webhook signing secret.</param>
+    /// <param name="stripePriceId">Stripe Premium subscription price id.</param>
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddWiseClothesInfrastructure(
         this IServiceCollection services,
@@ -29,7 +35,13 @@ public static class InfrastructureServiceCollectionExtensions
         string jwtSigningKey,
         string jwtIssuer,
         string jwtAudience,
-        bool registerScanHostedService)
+        bool registerScanHostedService,
+        string? storageProvider = null,
+        string? azureConnectionString = null,
+        string? azureContainerName = null,
+        string? stripeSecretKey = null,
+        string? stripeWebhookSecret = null,
+        string? stripePriceId = null)
     {
         bool useSqlite = string.Equals(databaseProvider, "Sqlite", StringComparison.OrdinalIgnoreCase);
         services.AddDbContext<WiseClothesDbContext>(options =>
@@ -48,7 +60,19 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
         services.AddSingleton<IJwtTokenService>(new HmacJwtTokenService(jwtSigningKey, jwtIssuer, jwtAudience));
-        services.AddSingleton<IObjectStorage>(new LocalObjectStorage(storageRoot));
+        if (string.Equals(storageProvider, "AzureBlob", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(storageProvider, "Azure", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddSingleton<IObjectStorage>(
+                new AzureBlobObjectStorage(azureConnectionString ?? string.Empty, azureContainerName ?? "wiseclothes"));
+        }
+        else
+        {
+            services.AddSingleton<IObjectStorage>(new LocalObjectStorage(storageRoot));
+        }
+
+        services.AddSingleton<IBillingProvider>(
+            new StripeBillingProvider(stripeSecretKey ?? string.Empty, stripeWebhookSecret ?? string.Empty, stripePriceId ?? string.Empty));
         services.AddScoped<IAiTaggingService, HeuristicAiTaggingService>();
 
         services.AddHttpClient<IWeatherProvider, OpenMeteoWeatherProvider>(client =>
@@ -66,6 +90,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<OutfitService>();
         services.AddScoped<CalendarService>();
         services.AddScoped<CommunityService>();
+        services.AddScoped<BillingService>();
 
         if (registerScanHostedService)
         {

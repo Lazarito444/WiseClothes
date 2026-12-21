@@ -16,7 +16,7 @@ partial class WiseClothesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221185825_InitialCreate";
+    public override string LastMigrationId => "20261221200316_AddStripeBilling";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -528,6 +528,14 @@ partial class WiseClothesDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("PremiumExpiresAtUtc")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<string>("StripeCustomerId")
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.Property<string>("StripeSubscriptionId")
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
                 b.Property<string>("SubscriptionTier")
                     .IsRequired()
                     .HasColumnType("text");
@@ -545,6 +553,8 @@ partial class WiseClothesDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("Email")
                     .IsUnique();
+
+                b.HasIndex("StripeCustomerId");
 
                 b.ToTable("Users");
             });

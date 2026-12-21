@@ -110,6 +110,9 @@ public static class ErrorCodes
 
     /// <summary>Billing is not configured in this environment.</summary>
     public const string BillingNotConfigured = "billing_not_configured";
+
+    /// <summary>Billing webhook signature verification failed.</summary>
+    public const string BillingInvalidSignature = "billing_invalid_signature";
 }
 
 /// <summary>
