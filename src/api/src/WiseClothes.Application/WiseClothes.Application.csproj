@@ -6,4 +6,8 @@
     <ProjectReference Include="..\WiseClothes.Domain\WiseClothes.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+  </ItemGroup>
+
 </Project>
