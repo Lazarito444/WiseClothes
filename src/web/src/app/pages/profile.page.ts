@@ -1,7 +1,7 @@
 import { NgFor, NgIf } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ApiService } from '../core/api.service';
 import { WeatherCityDto } from '../core/api/api.models';
 import { AuthService } from '../core/auth.service';
@@ -111,6 +111,19 @@ const TIME_ZONES = [
       </label>
       <button type="submit" class="primary">{{ i18n.t('save') }}</button>
     </form>
+
+    <section class="card" style="margin-top:1rem; max-width:520px">
+      <h2>{{ i18n.t('privacyTitle') }}</h2>
+      <button type="button" (click)="exportData()">{{ i18n.t('exportData') }}</button>
+      <p class="hint" style="margin-top:0.8rem">{{ i18n.t('deleteAccountHint') }}</p>
+      <label style="display:block; font-weight:600; font-size:0.9rem">
+        {{ i18n.t('confirmPassword') }}
+        <input type="password" [(ngModel)]="deletePassword" name="deletePassword" />
+      </label>
+      <button type="button" class="danger" (click)="deleteAccount()" [disabled]="!deletePassword">
+        {{ i18n.t('deleteAccount') }}
+      </button>
+    </section>
   `,
 })
 export class ProfilePage implements OnInit {
@@ -168,6 +181,9 @@ export class ProfilePage implements OnInit {
   /** Activated route (Stripe checkout return params). */
   private readonly route = inject(ActivatedRoute);
 
+  /** Router (post-deletion redirect). */
+  private readonly router = inject(Router);
+
   /**
    * Loads profile + cities and initializes the form.
    */
@@ -214,6 +230,48 @@ export class ProfilePage implements OnInit {
         },
         error: (err: unknown) => this.error.set(this.api.errorMessage(err, this.i18n.labels())),
       });
+  }
+
+  /** Password typed to confirm account deletion. */
+  public deletePassword = '';
+
+  /**
+   * Downloads the account export as a JSON file.
+   */
+  public exportData(): void {
+    this.error.set(null);
+    this.api.exportAccount().subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = 'wiseclothes-export.json';
+        anchor.click();
+        URL.revokeObjectURL(url);
+      },
+      error: (err: unknown) => this.error.set(this.api.errorMessage(err, this.i18n.labels())),
+    });
+  }
+
+  /**
+   * Deletes the account after password confirmation, then signs out.
+   */
+  public deleteAccount(): void {
+    this.error.set(null);
+    const confirmed = window.confirm(this.i18n.t('deleteAccountHint'));
+    if (!confirmed) {
+      return;
+    }
+
+    this.api.deleteAccount(this.deletePassword).subscribe({
+      next: () => {
+        this.deletePassword = '';
+        this.api.clearImageCache();
+        this.auth.logout().subscribe({ complete: () => undefined, error: () => undefined });
+        void this.router.navigate(['/login']);
+      },
+      error: (err: unknown) => this.error.set(this.api.errorMessage(err, this.i18n.labels())),
+    });
   }
 
   /**

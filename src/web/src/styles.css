@@ -109,6 +109,17 @@ button.ghost {
   color: var(--accent);
 }
 
+button.danger {
+  background: #fff;
+  border-color: #c0392b;
+  color: #a4262c;
+  margin-top: 0.6rem;
+}
+
+button.danger:hover:not(:disabled) {
+  background: #fdf0ee;
+}
+
 input, select, textarea {
   font: inherit;
   padding: 0.45rem 0.6rem;

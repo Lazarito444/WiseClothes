@@ -1,4 +1,8 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wiseclothes/core/api_exception.dart';
 import 'package:wiseclothes/core/api_client.dart';
@@ -55,6 +59,7 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   final TextEditingController _displayName = TextEditingController();
   final TextEditingController _timeZone = TextEditingController();
+  final TextEditingController _deletePassword = TextEditingController();
   String _locale = 'en-US';
   String _cityId = '';
   String _temperatureUnit = 'Fahrenheit';
@@ -74,6 +79,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void dispose() {
     _displayName.dispose();
     _timeZone.dispose();
+    _deletePassword.dispose();
     super.dispose();
   }
 
@@ -402,9 +408,74 @@ class _ProfileScreenState extends State<ProfileScreen> {
             padding: const EdgeInsets.only(top: 8),
             child: Text('${strings.t('inviteCreated')} $_inviteCode'),
           ),
+        const Divider(height: 32),
+        Text(
+          strings.t('privacyTitle'),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton(
+          onPressed: _exportData,
+          child: Text(strings.t('exportData')),
+        ),
+        const SizedBox(height: 12),
+        Text(strings.t('deleteAccountHint')),
+        TextField(
+          controller: _deletePassword,
+          obscureText: true,
+          decoration: InputDecoration(
+            labelText: strings.t('confirmPassword'),
+            border: const OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton(
+          onPressed: _deleteAccount,
+          child: Text(strings.t('deleteAccount')),
+        ),
         const SizedBox(height: 12),
         TextButton(onPressed: _signOut, child: Text(strings.t('logout'))),
       ],
     );
+  }
+
+  Future<void> _exportData() async {
+    setState(() => _error = null);
+    try {
+      final Uint8List bytes = await widget.api.exportAccount();
+      final Directory directory = await getApplicationDocumentsDirectory();
+      final File file = File('${directory.path}/wiseclothes-export.json');
+      await file.writeAsBytes(bytes, flush: true);
+      if (mounted) {
+        setState(() => _message = '${widget.strings.t('exportSaved')} ${file.path}');
+      }
+    } on ApiException catch (error) {
+      if (mounted) {
+        setState(() => _error = _msg(error));
+      }
+    } on Exception catch (error) {
+      if (mounted) {
+        setState(() => _error = _msg(error));
+      }
+    }
+  }
+
+  Future<void> _deleteAccount() async {
+    setState(() => _error = null);
+    try {
+      await widget.api.deleteAccount(_deletePassword.text);
+      _deletePassword.clear();
+      if (mounted) {
+        widget.onSignedOut();
+      }
+    } on ApiException catch (error) {
+      if (mounted) {
+        setState(() => _error = _msg(error));
+      }
+    } on Exception catch (error) {
+      if (mounted) {
+        setState(() => _error = _msg(error));
+      }
+    }
   }
 }

@@ -261,6 +261,36 @@ class ApiClient {
     return MeterSummary.fromJson(decoded);
   }
 
+  /// Downloads the account export document as raw JSON bytes.
+  Future<Uint8List> exportAccount() async {
+    final http.Response response = await _send(
+      (_) => _http.get(
+        Uri.parse(_path('/api/v1/me/export')),
+        headers: _headers(),
+      ),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw _errorFrom(response);
+    }
+    return response.bodyBytes;
+  }
+
+  /// Deletes the account after password re-authentication, then clears the
+  /// local session.
+  Future<void> deleteAccount(String password) async {
+    final http.Response response = await _send(
+      (_) => _http.delete(
+        Uri.parse(_path('/api/v1/me')),
+        headers: _headers(),
+        body: jsonEncode(<String, String>{'password': password}),
+      ),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw _errorFrom(response);
+    }
+    await clearSession();
+  }
+
   /// Creates a Stripe Checkout session; returns the hosted URL to open.
   Future<String> checkoutPremium() async {
     final Map<String, dynamic> decoded = await _post(

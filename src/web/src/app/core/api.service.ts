@@ -331,6 +331,23 @@ export class ApiService {
   }
 
   /**
+   * Downloads all data stored about the caller as a JSON file.
+   * @returns the export document as a blob response
+   */
+  public exportAccount(): Observable<Blob> {
+    return this.http.get(`${environment.apiBaseUrl}/api/v1/me/export`, { responseType: 'blob' });
+  }
+
+  /**
+   * Deletes the caller's account after password re-authentication.
+   * @param password current password
+   * @returns completion
+   */
+  public deleteAccount(password: string): Observable<unknown> {
+    return this.http.delete(`${environment.apiBaseUrl}/api/v1/me`, { body: { password } });
+  }
+
+  /**
    * Gets the meter snapshot.
    * @returns meters
    */
