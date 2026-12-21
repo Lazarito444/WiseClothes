@@ -1,0 +1,232 @@
+import { NgFor, NgIf } from '@angular/common';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ApiService } from '../core/api.service';
+import { WeatherCityDto } from '../core/api/api.models';
+import { AuthService } from '../core/auth.service';
+import { I18nService } from '../core/i18n.service';
+import { SUPPORTED_LOCALES } from '../core/i18n';
+
+/**
+ * Common IANA zones offered as suggestions (any valid IANA id is accepted).
+ */
+const TIME_ZONES = [
+  'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles',
+  'America/Mexico_City', 'America/Monterrey', 'America/Sao_Paulo', 'America/Bogota',
+  'America/Lima', 'America/Santiago', 'America/Argentina/Buenos_Aires', 'America/Toronto',
+  'America/Vancouver', 'UTC',
+];
+
+/**
+ * Profile & preferences: locale, time zone, weather city, units, size
+ * system, meters, Premium status, and invite codes.
+ */
+@Component({
+  selector: 'app-profile-page',
+  imports: [FormsModule, NgFor, NgIf],
+  styles: [
+    `
+      form {
+        display: flex;
+        flex-direction: column;
+        gap: 0.8rem;
+        max-width: 520px;
+      }
+      label {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+        font-weight: 600;
+        font-size: 0.9rem;
+      }
+    `,
+  ],
+  template: `
+    <h1>{{ i18n.t('profileTitle') }}</h1>
+    <p *ngIf="error()" class="error">{{ error() }}</p>
+    <p *ngIf="message()" class="hint">{{ message() }}</p>
+
+    <section class="card" *ngIf="auth.profile() as profile" style="margin-bottom:1rem">
+      <div class="meters">
+        <span class="chip">{{ i18n.t('metersScans') }}: {{ profile.meters.scansUsedThisMonth }}/{{ profile.meters.scansLimitPerMonth }}</span>
+        <span class="chip">{{ i18n.t('metersCloset') }}: {{ profile.meters.closetItemCount }}/{{ profile.meters.closetLimit }}</span>
+        <span class="chip" *ngIf="!profile.meters.isPremium">
+          {{ i18n.t('metersGenerations') }}: {{ profile.meters.generationsUsedThisWeek }}/{{ profile.meters.generationsLimitThisWeek }}
+        </span>
+        <span class="chip" *ngIf="profile.meters.isPremium">{{ i18n.t('metersPremium') }}</span>
+      </div>
+      <p *ngIf="profile.meters.isPremium" class="hint">{{ i18n.t('premiumActive') }}</p>
+      <button *ngIf="!profile.meters.isPremium" type="button" class="primary" (click)="activatePremium()">
+        {{ i18n.t('premiumActivate') }}
+      </button>
+      <div style="margin-top:0.8rem">
+        <button type="button" (click)="createInvite()">{{ i18n.t('createInvite') }}</button>
+        <p *ngIf="inviteCode()" class="hint">
+          {{ i18n.t('inviteCreated') }} <strong>{{ inviteCode() }}</strong>
+        </p>
+      </div>
+    </section>
+
+    <form (ngSubmit)="save()" *ngIf="loaded()">
+      <label>
+        {{ i18n.t('displayName') }}
+        <input name="displayName" [(ngModel)]="displayName" />
+      </label>
+      <label>
+        {{ i18n.t('language') }}
+        <select name="locale" [(ngModel)]="locale">
+          <option *ngFor="let option of locales" [value]="option">{{ option }}</option>
+        </select>
+      </label>
+      <label>
+        {{ i18n.t('timeZone') }}
+        <input name="timeZoneId" [(ngModel)]="timeZoneId" list="zones" />
+        <datalist id="zones">
+          <option *ngFor="let zone of zones" [value]="zone"></option>
+        </datalist>
+      </label>
+      <label>
+        {{ i18n.t('city') }}
+        <select name="cityId" [(ngModel)]="cityId">
+          <option value="">{{ i18n.t('noCity') }}</option>
+          <option *ngFor="let city of cities()" [value]="city.id">{{ city.name }}, {{ city.countryCode }}</option>
+        </select>
+      </label>
+      <label>
+        {{ i18n.t('temperatureUnit') }}
+        <select name="temperatureUnit" [(ngModel)]="temperatureUnit">
+          <option value="Fahrenheit">°F</option>
+          <option value="Celsius">°C</option>
+        </select>
+      </label>
+      <label>
+        {{ i18n.t('sizeSystem') }}
+        <select name="sizeSystem" [(ngModel)]="sizeSystem">
+          <option *ngFor="let option of sizeSystems" [value]="option">{{ i18n.codeLabel(option) }}</option>
+        </select>
+      </label>
+      <button type="submit" class="primary">{{ i18n.t('save') }}</button>
+    </form>
+  `,
+})
+export class ProfilePage implements OnInit {
+  /** Localization service. */
+  public readonly i18n = inject(I18nService);
+
+  /** Auth service (profile signal). */
+  public readonly auth = inject(AuthService);
+
+  /** Supported locales. */
+  public readonly locales = SUPPORTED_LOCALES;
+
+  /** Suggested time zones. */
+  public readonly zones = TIME_ZONES;
+
+  /** Size-system options. */
+  public readonly sizeSystems = ['US', 'MX', 'BR', 'EU', 'UK', 'International'];
+
+  /** Weather cities. */
+  public readonly cities = signal<WeatherCityDto[]>([]);
+
+  /** Whether form values were loaded from the profile. */
+  public readonly loaded = signal(false);
+
+  /** Last created invite code. */
+  public readonly inviteCode = signal<string | null>(null);
+
+  /** Localized error text. */
+  public readonly error = signal<string | null>(null);
+
+  /** Informational message. */
+  public readonly message = signal<string | null>(null);
+
+  /** Display name field. */
+  public displayName = '';
+
+  /** Locale field. */
+  public locale: string = this.i18n.locale();
+
+  /** Time zone field. */
+  public timeZoneId = 'UTC';
+
+  /** City field. */
+  public cityId = '';
+
+  /** Temperature unit field. */
+  public temperatureUnit = 'Fahrenheit';
+
+  /** Size system field. */
+  public sizeSystem = 'US';
+
+  /** API service. */
+  private readonly api = inject(ApiService);
+
+  /**
+   * Loads profile + cities and initializes the form.
+   */
+  public ngOnInit(): void {
+    this.auth.loadProfile().subscribe({
+      next: (profile) => {
+        this.displayName = profile.displayName;
+        this.locale = profile.locale;
+        this.timeZoneId = profile.timeZoneId;
+        this.cityId = profile.preferredCityId ?? '';
+        this.temperatureUnit = profile.temperatureUnit;
+        this.sizeSystem = profile.defaultSizeSystem;
+        this.loaded.set(true);
+      },
+      error: (err: unknown) => this.error.set(this.api.errorMessage(err, this.i18n.labels())),
+    });
+    this.api.listCities().subscribe({ next: (cities) => this.cities.set(cities), error: () => undefined });
+  }
+
+  /**
+   * Saves profile preferences and refreshes the session profile.
+   */
+  public save(): void {
+    this.error.set(null);
+    this.message.set(null);
+    this.api
+      .updateProfile({
+        displayName: this.displayName.trim() || null,
+        locale: this.locale,
+        timeZoneId: this.timeZoneId.trim(),
+        preferredCityId: this.cityId,
+        temperatureUnit: this.temperatureUnit,
+        defaultSizeSystem: this.sizeSystem,
+      })
+      .subscribe({
+        next: (profile) => {
+          this.auth.profile.set(profile);
+          this.i18n.setLocale(profile.locale === 'es' ? 'es' : profile.locale === 'pt-BR' ? 'pt-BR' : 'en-US');
+          this.message.set(this.i18n.t('save'));
+        },
+        error: (err: unknown) => this.error.set(this.api.errorMessage(err, this.i18n.labels())),
+      });
+  }
+
+  /**
+   * Activates the Development-only Premium pass.
+   */
+  public activatePremium(): void {
+    this.error.set(null);
+    this.api.activatePremiumDev().subscribe({
+      next: (profile) => {
+        this.auth.profile.set(profile);
+        this.message.set(this.i18n.t('premiumActive'));
+      },
+      error: (err: unknown) => this.error.set(this.api.errorMessage(err, this.i18n.labels())),
+    });
+  }
+
+  /**
+   * Creates an invite code and displays it once.
+   */
+  public createInvite(): void {
+    this.error.set(null);
+    this.api.createInviteCode().subscribe({
+      next: (created) => this.inviteCode.set(created.code),
+      error: (err: unknown) => this.error.set(this.api.errorMessage(err, this.i18n.labels())),
+    });
+  }
+}
