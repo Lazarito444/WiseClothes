@@ -2,8 +2,8 @@ using WiseClothes.Domain;
 
 namespace WiseClothes.Application;
 
-/// <summary>Entity-to-DTO mapping helpers (internal to Application).</summary>
-internal static class Mapping
+/// <summary>Entity-to-DTO mapping helpers shared by services and the API host.</summary>
+public static class Mapping
 {
     /// <summary>Builds the public item image URL for a role.</summary>
     /// <param name="itemId">Item id.</param>

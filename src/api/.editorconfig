@@ -21,3 +21,10 @@ dotnet_diagnostic.IDE0060.severity = error
 # Missing XML documentation for non-private members is an error
 # (backstop for the CS1591 promotion via TreatWarningsAsErrors).
 dotnet_diagnostic.CS1591.severity = error
+
+# EF Core generated migrations are tool output; exempt them from the
+# hand-written style gates above.
+[**/Persistence/Migrations/*.cs]
+dotnet_diagnostic.IDE0005.severity = none
+dotnet_diagnostic.CS1591.severity = none
+dotnet_diagnostic.IDE0008.severity = none
