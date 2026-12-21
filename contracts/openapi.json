@@ -1,0 +1,1743 @@
+{
+  "openapi": "3.2.0",
+  "info": {
+    "title": "WiseClothes.Api | v1",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:5199"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/dev/seed": {
+      "post": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Create the demo account and closet (Development only)",
+        "operationId": "DevSeed",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Current profile with meters",
+        "operationId": "GetMe",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Update profile preferences",
+        "operationId": "UpdateMe",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/me/meters": {
+      "get": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Usage meter snapshot",
+        "operationId": "GetMeters",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/me/entitlement/activate": {
+      "post": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Development-only Premium activation (30 days)",
+        "operationId": "ActivatePremiumDev",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/me/invite-codes": {
+      "post": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Create an invite code for the beta",
+        "operationId": "CreateInviteCode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInviteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/weather/cities": {
+      "get": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Selectable weather cities",
+        "operationId": "ListCities",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/weather/forecast": {
+      "get": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Forecast for a city and date",
+        "operationId": "GetForecast",
+        "parameters": [
+          {
+            "name": "cityId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/items": {
+      "get": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "List closet items",
+        "operationId": "ListItems",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/GarmentCategory"
+            }
+          },
+          {
+            "name": "occasion",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/OccasionCode"
+            }
+          },
+          {
+            "name": "unconfirmedOnly",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Create a manually entered closet item",
+        "operationId": "CreateItem",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemTagsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/items/{itemId}": {
+      "get": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Get one closet item",
+        "operationId": "GetItem",
+        "parameters": [
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Remove a closet item",
+        "operationId": "DeleteItem",
+        "parameters": [
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/items/{itemId}/tags": {
+      "put": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Confirm or correct item tags",
+        "operationId": "ConfirmItemTags",
+        "parameters": [
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemTagsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/items/{itemId}/images/{role}": {
+      "get": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Stream an item image (owner or published community item)",
+        "operationId": "GetItemImage",
+        "parameters": [
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "role",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/scans": {
+      "post": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Upload a garment photo for async AI tagging",
+        "operationId": "CreateScan",
+        "parameters": [
+          {
+            "name": "contentType",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "required": [
+                  "file"
+                ],
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/scans/{scanJobId}": {
+      "get": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Poll scan status",
+        "operationId": "GetScan",
+        "parameters": [
+          {
+            "name": "scanJobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/outfits": {
+      "get": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "List outfits",
+        "operationId": "ListOutfits",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Create an outfit with the manual builder (free)",
+        "operationId": "CreateOutfit",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOutfitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/outfits/generate": {
+      "post": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Generate outfits (metered per outfit shown)",
+        "operationId": "GenerateOutfits",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateOutfitsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/outfits/{outfitId}": {
+      "get": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Get one outfit",
+        "operationId": "GetOutfit",
+        "parameters": [
+          {
+            "name": "outfitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Update outfit title/occasion/season (free)",
+        "operationId": "UpdateOutfit",
+        "parameters": [
+          {
+            "name": "outfitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOutfitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Delete an outfit",
+        "operationId": "DeleteOutfit",
+        "parameters": [
+          {
+            "name": "outfitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/outfits/{outfitId}/items": {
+      "post": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Add an item to an outfit (free)",
+        "operationId": "AddOutfitItem",
+        "parameters": [
+          {
+            "name": "outfitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddOutfitItemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/outfits/{outfitId}/swap": {
+      "post": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Swap an outfit item for another of the same slot (free)",
+        "operationId": "SwapOutfitItem",
+        "parameters": [
+          {
+            "name": "outfitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwapOutfitItemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/outfits/{outfitId}/items/{outfitItemId}": {
+      "delete": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Remove an item from an outfit (free)",
+        "operationId": "RemoveOutfitItem",
+        "parameters": [
+          {
+            "name": "outfitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "outfitItemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/calendar": {
+      "get": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "List calendar entries in a range",
+        "operationId": "ListCalendar",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Plan or log an outfit for a day (weather snapshotted)",
+        "operationId": "CreateCalendarEntry",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCalendarEntryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/{entryId}": {
+      "patch": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Update a calendar entry",
+        "operationId": "UpdateCalendarEntry",
+        "parameters": [
+          {
+            "name": "entryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCalendarEntryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Delete a calendar entry",
+        "operationId": "DeleteCalendarEntry",
+        "parameters": [
+          {
+            "name": "entryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/community/feed": {
+      "get": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Published community outfits",
+        "operationId": "CommunityFeed",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/community/saved": {
+      "get": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Saved community posts",
+        "operationId": "CommunitySaved",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/community/posts": {
+      "post": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Publish an outfit to the community",
+        "operationId": "PublishCommunityPost",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishPostRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/community/posts/{postId}": {
+      "delete": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Unpublish a community post",
+        "operationId": "UnpublishCommunityPost",
+        "parameters": [
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/community/posts/{postId}/like": {
+      "post": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Toggle a like",
+        "operationId": "ToggleCommunityLike",
+        "parameters": [
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/community/posts/{postId}/save": {
+      "post": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Toggle a save",
+        "operationId": "ToggleCommunitySave",
+        "parameters": [
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/community/posts/{postId}/recreate": {
+      "post": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Recreate from your own closet (free)",
+        "operationId": "RecreateCommunityPost",
+        "parameters": [
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Register a new account",
+        "operationId": "Register",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Sign in",
+        "operationId": "Login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Rotate refresh token",
+        "operationId": "Refresh",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Sign out",
+        "operationId": "Logout",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogoutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AddOutfitItemRequest": {
+        "required": [
+          "closetItemId",
+          "slot"
+        ],
+        "type": "object",
+        "properties": {
+          "closetItemId": {
+            "type": "string",
+            "description": "Item id.",
+            "format": "uuid"
+          },
+          "slot": {
+            "description": "Garment slot.",
+            "$ref": "#/components/schemas/GarmentCategory"
+          }
+        },
+        "description": "Add an item to an outfit (free)."
+      },
+      "CalendarEntryKind": {
+        "enum": [
+          "Planned",
+          "Worn"
+        ],
+        "description": "Whether a calendar entry is a plan or a worn outfit log.",
+        "default": "Planned"
+      },
+      "ColorCode": {
+        "enum": [
+          "Unknown",
+          "Black",
+          "White",
+          "Gray",
+          "Brown",
+          "Beige",
+          "Red",
+          "Orange",
+          "Yellow",
+          "Green",
+          "Blue",
+          "Navy",
+          "Purple",
+          "Pink",
+          "Multicolor"
+        ],
+        "description": "Language-neutral dominant color codes for closet items."
+      },
+      "CreateCalendarEntryRequest": {
+        "required": [
+          "outfitId",
+          "date"
+        ],
+        "type": "object",
+        "properties": {
+          "outfitId": {
+            "type": "string",
+            "description": "Outfit id.",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "description": "Calendar date.",
+            "format": "date"
+          },
+          "kind": {
+            "description": "Planned (default) or Worn.",
+            "$ref": "#/components/schemas/CalendarEntryKind"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Optional notes."
+          },
+          "cityId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Weather city (defaults to preferred city)."
+          }
+        },
+        "description": "Create a calendar entry (weather is snapshotted now)."
+      },
+      "CreateInviteRequest": {
+        "required": [
+          "maxUses"
+        ],
+        "type": "object",
+        "properties": {
+          "maxUses": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Maximum redemptions.",
+            "format": "int32"
+          }
+        },
+        "description": "Invite-code creation request."
+      },
+      "CreateOutfitRequest": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutfitItemSelection"
+            },
+            "description": "Selected items."
+          },
+          "occasion": {
+            "description": "Occasion.",
+            "$ref": "#/components/schemas/OccasionCode"
+          },
+          "season": {
+            "description": "Season.",
+            "$ref": "#/components/schemas/SeasonCode"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Optional title."
+          }
+        },
+        "description": "Manual outfit creation request (free, unmetered)."
+      },
+      "FitCode": {
+        "enum": [
+          "Unknown",
+          "Regular",
+          "Slim",
+          "Relaxed",
+          "Oversized",
+          "Tailored"
+        ],
+        "description": "Fit attribute codes; the taxonomy is garment-based, never gendered."
+      },
+      "GarmentCategory": {
+        "enum": [
+          "Top",
+          "Bottom",
+          "Layer",
+          "Outerwear",
+          "Footwear",
+          "Dress",
+          "Accessory"
+        ]
+      },
+      "GenerateOutfitsRequest": {
+        "type": "object",
+        "properties": {
+          "occasion": {
+            "description": "Target occasion.",
+            "$ref": "#/components/schemas/OccasionCode"
+          },
+          "date": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Planned date for weather/season (defaults to today UTC).",
+            "format": "date"
+          },
+          "cityId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Weather city (defaults to the user's preferred city)."
+          },
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Number of outfits to show (1..5, default 3).",
+            "format": "int32",
+            "default": 3
+          }
+        },
+        "description": "Outfit generation request; each outfit shown counts once."
+      },
+      "IFormFile": {
+        "type": "string",
+        "format": "binary"
+      },
+      "ItemTagsRequest": {
+        "required": [
+          "category",
+          "color",
+          "pattern",
+          "season",
+          "occasions",
+          "fit"
+        ],
+        "type": "object",
+        "properties": {
+          "category": {
+            "description": "Garment category.",
+            "$ref": "#/components/schemas/GarmentCategory"
+          },
+          "color": {
+            "description": "Color.",
+            "$ref": "#/components/schemas/ColorCode"
+          },
+          "pattern": {
+            "description": "Pattern.",
+            "$ref": "#/components/schemas/PatternCode"
+          },
+          "season": {
+            "description": "Season.",
+            "$ref": "#/components/schemas/SeasonCode"
+          },
+          "occasions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OccasionCode"
+            },
+            "description": "Occasions (at least one)."
+          },
+          "fit": {
+            "description": "Fit.",
+            "$ref": "#/components/schemas/FitCode"
+          },
+          "sizeLabel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Optional size label."
+          },
+          "sizeSystem": {
+            "description": "Size system.",
+            "$ref": "#/components/schemas/SizeSystem"
+          },
+          "brand": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Optional brand."
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Optional notes."
+          }
+        },
+        "description": "Tag set confirmed/corrected by the user after a scan (or manual entry)."
+      },
+      "LoginRequest": {
+        "required": [
+          "email",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Email address."
+          },
+          "password": {
+            "type": "string",
+            "description": "Password."
+          }
+        },
+        "description": "Sign-in request."
+      },
+      "LogoutRequest": {
+        "required": [
+          "refreshToken"
+        ],
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "Refresh token to revoke."
+          }
+        },
+        "description": "Logout request."
+      },
+      "OccasionCode": {
+        "enum": [
+          "Casual",
+          "Work",
+          "Formal",
+          "Sport",
+          "Evening",
+          "Beach",
+          "Home",
+          "Travel"
+        ]
+      },
+      "OutfitItemSelection": {
+        "required": [
+          "closetItemId",
+          "slot"
+        ],
+        "type": "object",
+        "properties": {
+          "closetItemId": {
+            "type": "string",
+            "description": "Closet item id.",
+            "format": "uuid"
+          },
+          "slot": {
+            "description": "Garment slot.",
+            "$ref": "#/components/schemas/GarmentCategory"
+          }
+        },
+        "description": "One item selection in the manual builder."
+      },
+      "PatternCode": {
+        "enum": [
+          "Unknown",
+          "Solid",
+          "Striped",
+          "Checkered",
+          "Floral",
+          "Graphic",
+          "PolkaDot",
+          "Animal",
+          "Abstract"
+        ],
+        "description": "Language-neutral pattern codes for closet items."
+      },
+      "PublishPostRequest": {
+        "required": [
+          "outfitId"
+        ],
+        "type": "object",
+        "properties": {
+          "outfitId": {
+            "type": "string",
+            "description": "Outfit to publish.",
+            "format": "uuid"
+          },
+          "caption": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Optional caption."
+          }
+        },
+        "description": "Publish an outfit to the community feed."
+      },
+      "RefreshRequest": {
+        "required": [
+          "refreshToken"
+        ],
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "Current refresh token plaintext."
+          }
+        },
+        "description": "Refresh-token rotation request."
+      },
+      "RegisterRequest": {
+        "required": [
+          "email",
+          "password",
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Email address."
+          },
+          "password": {
+            "type": "string",
+            "description": "Password (minimum 8 characters)."
+          },
+          "displayName": {
+            "type": "string",
+            "description": "Display name."
+          },
+          "locale": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Locale code; defaults to en-US."
+          },
+          "timeZoneId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "IANA time zone id; defaults to UTC."
+          },
+          "preferredCityId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Optional weather city id."
+          },
+          "temperatureUnit": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Optional unit preference.",
+                "$ref": "#/components/schemas/TemperatureUnit"
+              }
+            ]
+          },
+          "defaultSizeSystem": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Optional default size system.",
+                "$ref": "#/components/schemas/SizeSystem"
+              }
+            ]
+          },
+          "inviteCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Invite code when registration is invite-gated."
+          }
+        },
+        "description": "Account registration request."
+      },
+      "SeasonCode": {
+        "enum": [
+          "Spring",
+          "Summer",
+          "Autumn",
+          "Winter",
+          "AllSeason"
+        ],
+        "description": "Language-neutral season codes for closet items and outfits."
+      },
+      "SizeSystem": {
+        "enum": [
+          "US",
+          "MX",
+          "BR",
+          "EU",
+          "UK",
+          "International",
+          null
+        ]
+      },
+      "SwapOutfitItemRequest": {
+        "required": [
+          "outfitItemId",
+          "newClosetItemId"
+        ],
+        "type": "object",
+        "properties": {
+          "outfitItemId": {
+            "type": "string",
+            "description": "Membership to replace.",
+            "format": "uuid"
+          },
+          "newClosetItemId": {
+            "type": "string",
+            "description": "Replacement item id.",
+            "format": "uuid"
+          }
+        },
+        "description": "Swap one outfit item for another closet item (free)."
+      },
+      "TemperatureUnit": {
+        "enum": [
+          "Fahrenheit",
+          "Celsius",
+          null
+        ]
+      },
+      "UpdateCalendarEntryRequest": {
+        "type": "object",
+        "properties": {
+          "outfitId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "New outfit id.",
+            "format": "uuid"
+          },
+          "date": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "New date.",
+            "format": "date"
+          },
+          "kind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "New kind.",
+                "$ref": "#/components/schemas/CalendarEntryKind"
+              }
+            ]
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "New notes."
+          },
+          "cityId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "City to re-snapshot weather from."
+          }
+        },
+        "description": "Update a calendar entry; null fields stay unchanged."
+      },
+      "UpdateOutfitRequest": {
+        "required": [
+          "title",
+          "occasion",
+          "season"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "New title."
+          },
+          "occasion": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "New occasion.",
+                "$ref": "#/components/schemas/OccasionCode"
+              }
+            ]
+          },
+          "season": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "New season.",
+                "$ref": "#/components/schemas/SeasonCode"
+              }
+            ]
+          }
+        },
+        "description": "Outfit patch request."
+      },
+      "UpdateProfileRequest": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "New display name."
+          },
+          "locale": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "New locale."
+          },
+          "timeZoneId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "New IANA zone."
+          },
+          "preferredCityId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "New preferred city (empty clears it)."
+          },
+          "temperatureUnit": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "New unit preference.",
+                "$ref": "#/components/schemas/TemperatureUnit"
+              }
+            ]
+          },
+          "defaultSizeSystem": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "New default size system.",
+                "$ref": "#/components/schemas/SizeSystem"
+              }
+            ]
+          }
+        },
+        "description": "Profile update; null fields stay unchanged."
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "WiseClothes.Api"
+    }
+  ]
+}
