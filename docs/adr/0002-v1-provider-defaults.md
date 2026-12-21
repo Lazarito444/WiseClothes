@@ -21,13 +21,14 @@ swapped by adding one Infrastructure adapter plus a DI registration.
 - **Object storage:** local filesystem adapter (`LocalObjectStorage`,
   root from `Storage:RootPath`, default `data/uploads` next to the API
   working directory). An S3 adapter can replace it behind `IObjectStorage`.
-  Note: SixLabors.ImageSharp (SPLA license) is used for decode/resize/cutout;
-  re-evaluate licensing before commercial launch.
+  Image decode/resize/cutout uses SkiaSharp (permissive license); an earlier
+  ImageSharp choice was dropped because ImageSharp 4.x requires a paid
+  SPLA license for Release builds.
 - **Queue:** scan jobs are PostgreSQL rows (`ScanJobs` table) polled by a
   `ScanProcessingHostedService`. The API hosts it (single-process dev) and
   the standalone Worker hosts the same service. No Redis/broker in v1.
 - **AI tagging/cutout:** heuristic adapter (`HeuristicAiTaggingService`,
-  ImageSharp): validates/decodes the image, rejects blurry/tiny/corrupt
+  SkiaSharp): validates/decodes the image, rejects blurry/tiny/corrupt
   photos as `needs_retake` (free, uncounted), estimates dominant color,
   pattern, season, and occasion, and produces a transparent-background
   cutout by flooding the corner background color. Low-confidence fields are
