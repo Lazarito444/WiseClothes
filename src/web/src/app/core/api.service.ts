@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import {
   CalendarEntryDto,
+  CheckoutSessionDto,
   ClosetItemDto,
   CommunityPostDto,
   GenerateOutfitsResponse,
@@ -335,6 +336,15 @@ export class ApiService {
    */
   public getMeters(): Observable<MeterSummary> {
     return this.http.get<MeterSummary>(`${environment.apiBaseUrl}/api/v1/me/meters`);
+  }
+
+  /**
+   * Creates a Stripe Checkout session for Premium (subscription).
+   * The server falls back to configured success/cancel URLs when empty.
+   * @returns hosted checkout URL to redirect to
+   */
+  public createPremiumCheckout(): Observable<CheckoutSessionDto> {
+    return this.http.post<CheckoutSessionDto>(`${environment.apiBaseUrl}/api/v1/me/entitlement/checkout`, {});
   }
 
   /**

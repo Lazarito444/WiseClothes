@@ -275,6 +275,15 @@ class ApiClient {
     return MeterSummary.fromJson(decoded);
   }
 
+  /// Creates a Stripe Checkout session; returns the hosted URL to open.
+  Future<String> checkoutPremium() async {
+    final Map<String, dynamic> decoded = await _post(
+      '/api/v1/me/entitlement/checkout',
+      <String, Object?>{},
+    );
+    return (decoded['url'] as String?) ?? '';
+  }
+
   /// Development-only Premium activation (30 days).
   Future<UserProfile> activatePremiumDev() async {
     final Map<String, dynamic> decoded =

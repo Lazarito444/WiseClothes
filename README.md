@@ -40,6 +40,10 @@ curl.exe -X POST http://127.0.0.1:5199/dev/seed
 # 4. Web on http://localhost:4200 (Node ^24.15.0; see Prerequisites)
 cd src/web; npm.cmd install; npm.cmd start
 
+# Optional: Azure Blob via Azurite (Storage:Provider=AzureBlob, ADR-0003)
+docker compose -f infra/docker-compose.yml --profile azure up -d azurite
+$env:Storage__Provider = "AzureBlob"   # then run the API as in step 2
+
 # 5. Mobile: Android emulator reaches the host API at 10.0.2.2
 cd src/mobile
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:5199
@@ -94,9 +98,12 @@ flutter test test/widget_test.dart   # single test file
 - Flutter bundle/org identifier is confirmed as `dev.lazarito`, giving bundle
   id `dev.lazarito.wiseclothes` on Android and iOS. Changing it later touches
   Android/iOS project files.
-- AI provider, weather provider, auth provider, hosting, object storage, and
-  queue technology run on the interim defaults in
-  `docs/adr/0002-v1-provider-defaults.md` (Open-Meteo weather, local-disk
-  storage, Postgres-polling scan queue, heuristic SkiaSharp tagging behind
-  ports; production billing webhook pending a provider decision — the
-  Development-only Premium activation endpoint stands in locally).
+- Billing is **Stripe** (hosted Checkout subscriptions +
+  signature-verified webhook entitlements; set `Stripe__SecretKey`,
+  `Stripe__WebhookSecret`, `Stripe__PriceId` and subscribe the webhook to
+  `checkout.session.completed` + `customer.subscription.*` — see ADR-0003).
+  Object storage is **Azure Blob** (`Storage__Provider=AzureBlob`, local
+  Azurite supported) with local-disk as the offline default. AI/weather run
+  on the ADR-0002 interim defaults (heuristic SkiaSharp tagging, Open-Meteo);
+  ADR-0003 recommends Azure AI Vision for production AI and keeping
+  Open-Meteo for weather.

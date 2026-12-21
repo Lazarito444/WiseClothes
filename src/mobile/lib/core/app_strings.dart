@@ -101,6 +101,7 @@ const Map<String, Map<String, String>> _ui = <String, Map<String, String>>{
     'temperatureUnit': 'Temperature unit',
     'sizeSystem': 'Default size system',
     'premiumActivate': 'Activate Premium (dev billing, 30 days)',
+    'goPremium': 'Go Premium with Stripe',
     'premiumActive': 'Premium is active',
     'createInvite': 'Create invite code',
     'inviteCreated': 'Invite code (share it once):',
@@ -173,6 +174,7 @@ const Map<String, Map<String, String>> _ui = <String, Map<String, String>>{
     'temperatureUnit': 'Unidad de temperatura',
     'sizeSystem': 'Sistema de tallas predeterminado',
     'premiumActivate': 'Activar Premium (facturación dev, 30 días)',
+    'goPremium': 'Hazte Premium con Stripe',
     'premiumActive': 'Premium está activo',
     'createInvite': 'Crear código de invitación',
     'inviteCreated': 'Código de invitación (compártelo una vez):',
@@ -245,6 +247,7 @@ const Map<String, Map<String, String>> _ui = <String, Map<String, String>>{
     'temperatureUnit': 'Unidade de temperatura',
     'sizeSystem': 'Sistema de tamanhos padrão',
     'premiumActivate': 'Ativar Premium (cobrança dev, 30 dias)',
+    'goPremium': 'Assine o Premium com Stripe',
     'premiumActive': 'Premium está ativo',
     'createInvite': 'Criar código de convite',
     'inviteCreated': 'Código de convite (compartilhe uma vez):',
@@ -290,6 +293,7 @@ const Map<String, Map<String, String>> _codes = <String, Map<String, String>>{
     'image_too_blurry': 'That photo is too blurry — please retake it (free).',
     'image_too_small': 'That photo is too small — please retake it (free).',
     'billing_not_configured': 'Billing is not configured yet.',
+    'billing_invalid_signature': 'Billing webhook signature invalid.',
   },
   'es': <String, String>{
     'Top': 'Parte superior', 'Bottom': 'Parte inferior', 'Layer': 'Capa intermedia', 'Outerwear': 'Prenda exterior', 'Footwear': 'Calzado', 'Dress': 'Vestido', 'Accessory': 'Accesorio',
@@ -323,6 +327,7 @@ const Map<String, Map<String, String>> _codes = <String, Map<String, String>>{
     'image_too_blurry': 'La foto está borrosa: repítela (gratis).',
     'image_too_small': 'La foto es demasiado pequeña: repítela (gratis).',
     'billing_not_configured': 'La facturación aún no está configurada.',
+    'billing_invalid_signature': 'Firma del webhook de facturación inválida.',
   },
   'pt-BR': <String, String>{
     'Top': 'Parte superior', 'Bottom': 'Parte inferior', 'Layer': 'Camada intermediária', 'Outerwear': 'Peça externa', 'Footwear': 'Calçados', 'Dress': 'Vestido', 'Accessory': 'Acessório',
@@ -356,5 +361,6 @@ const Map<String, Map<String, String>> _codes = <String, Map<String, String>>{
     'image_too_blurry': 'A foto está borrada — refaça (grátis).',
     'image_too_small': 'A foto é pequena demais — refaça (grátis).',
     'billing_not_configured': 'A cobrança ainda não foi configurada.',
+    'billing_invalid_signature': 'Assinatura do webhook de cobrança inválida.',
   },
 };

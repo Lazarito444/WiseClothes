@@ -229,6 +229,14 @@ export interface PagedResponse<T> {
 }
 
 /**
+ * Stripe checkout session returned for Premium signup.
+ */
+export interface CheckoutSessionDto {
+  url: string;
+  sessionId: string;
+}
+
+/**
  * API error body with a language-neutral code.
  */
 export interface ApiErrorBody {

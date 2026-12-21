@@ -1,7 +1,8 @@
 # ADR-0002: v1 provider defaults behind ports
 
 - Status: Accepted (interim defaults for the v1 build; each is replaceable
-  behind its Application port without touching Domain/Application logic)
+  behind its Application port without touching Domain/Application logic).
+  Storage and billing were superseded by ADR-0003 (Azure Blob, Stripe).
 - Date: 2026-12-21
 
 ## Context

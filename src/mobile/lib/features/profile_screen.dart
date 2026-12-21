@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:wiseclothes/core/api_client.dart';
 import 'package:wiseclothes/core/app_strings.dart';
 import 'package:wiseclothes/core/models.dart';
@@ -140,6 +141,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  Future<void> _goPremium() async {
+    setState(() => _error = null);
+    try {
+      final String url = await widget.api.checkoutPremium();
+      final bool opened = await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!opened && mounted) {
+        setState(
+          () => _error = widget.strings.code('validation_failed'),
+        );
+      }
+    } on ApiException catch (error) {
+      if (mounted) {
+        setState(() => _error = _msg(error));
+      }
+    } on Exception catch (error) {
+      if (mounted) {
+        setState(() => _error = _msg(error));
+      }
+    }
+  }
+
   Future<void> _activatePremium() async {
     setState(() => _error = null);
     try {
@@ -219,6 +244,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         if (meters != null && !meters.isPremium) ...<Widget>[
           const SizedBox(height: 8),
           FilledButton(
+            onPressed: _goPremium,
+            child: Text(strings.t('goPremium')),
+          ),
+          const SizedBox(height: 6),
+          OutlinedButton(
             onPressed: _activatePremium,
             child: Text(strings.t('premiumActivate')),
           ),

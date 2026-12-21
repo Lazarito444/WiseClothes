@@ -21,5 +21,21 @@ services:
       timeout: 5s
       retries: 12
 
+  # Optional local Azure Blob emulator (ADR-0003). Start explicitly:
+  #   docker compose -f infra/docker-compose.yml --profile azure up -d azurite
+  # then run the API with Storage__Provider=AzureBlob (its Development
+  # connection string already defaults to UseDevelopmentStorage=true).
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:latest
+    container_name: wiseclothes-azurite
+    profiles: ["azure"]
+    ports:
+      - "10000:10000"
+      - "10001:10001"
+      - "10002:10002"
+    volumes:
+      - wiseclothes_azurite_data:/data
+
 volumes:
   wiseclothes_postgres_data:
+  wiseclothes_azurite_data:

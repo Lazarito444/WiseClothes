@@ -1,6 +1,7 @@
 import { NgFor, NgIf } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { ApiService } from '../core/api.service';
 import { WeatherCityDto } from '../core/api/api.models';
 import { AuthService } from '../core/auth.service';
@@ -56,7 +57,10 @@ const TIME_ZONES = [
         <span class="chip" *ngIf="profile.meters.isPremium">{{ i18n.t('metersPremium') }}</span>
       </div>
       <p *ngIf="profile.meters.isPremium" class="hint">{{ i18n.t('premiumActive') }}</p>
-      <button *ngIf="!profile.meters.isPremium" type="button" class="primary" (click)="activatePremium()">
+      <button *ngIf="!profile.meters.isPremium" type="button" class="primary" (click)="goPremium()">
+        {{ i18n.t('goPremium') }}
+      </button>
+      <button *ngIf="!profile.meters.isPremium" type="button" class="ghost" (click)="activatePremium()">
         {{ i18n.t('premiumActivate') }}
       </button>
       <div style="margin-top:0.8rem">
@@ -161,10 +165,17 @@ export class ProfilePage implements OnInit {
   /** API service. */
   private readonly api = inject(ApiService);
 
+  /** Activated route (Stripe checkout return params). */
+  private readonly route = inject(ActivatedRoute);
+
   /**
    * Loads profile + cities and initializes the form.
    */
   public ngOnInit(): void {
+    if (this.route.snapshot.queryParamMap.get('checkout') === 'success') {
+      this.message.set(this.i18n.t('premiumActive'));
+    }
+
     this.auth.loadProfile().subscribe({
       next: (profile) => {
         this.displayName = profile.displayName;
@@ -203,6 +214,20 @@ export class ProfilePage implements OnInit {
         },
         error: (err: unknown) => this.error.set(this.api.errorMessage(err, this.i18n.labels())),
       });
+  }
+
+  /**
+   * Starts Stripe Checkout and redirects to the hosted payment page.
+   * Premium is granted by the signature-verified webhook, not the redirect.
+   */
+  public goPremium(): void {
+    this.error.set(null);
+    this.api.createPremiumCheckout().subscribe({
+      next: (session) => {
+        window.location.assign(session.url);
+      },
+      error: (err: unknown) => this.error.set(this.api.errorMessage(err, this.i18n.labels())),
+    });
   }
 
   /**
