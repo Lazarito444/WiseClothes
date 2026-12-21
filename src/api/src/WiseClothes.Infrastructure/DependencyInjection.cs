@@ -27,6 +27,7 @@ public static class InfrastructureServiceCollectionExtensions
     /// <param name="stripeWebhookSecret">Stripe webhook signing secret.</param>
     /// <param name="stripePriceId">Stripe Premium subscription price id.</param>
     /// <param name="emailSettings">Transactional email configuration (dev logging default).</param>
+    /// <param name="aiSettings">AI provider configuration (heuristic default; Ollama for local models).</param>
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddWiseClothesInfrastructure(
         this IServiceCollection services,
@@ -43,7 +44,8 @@ public static class InfrastructureServiceCollectionExtensions
         string? stripeSecretKey = null,
         string? stripeWebhookSecret = null,
         string? stripePriceId = null,
-        EmailSettings? emailSettings = null)
+        EmailSettings? emailSettings = null,
+        AiSettings? aiSettings = null)
     {
         bool useSqlite = string.Equals(databaseProvider, "Sqlite", StringComparison.OrdinalIgnoreCase);
         services.AddDbContext<WiseClothesDbContext>(options =>
@@ -86,7 +88,23 @@ public static class InfrastructureServiceCollectionExtensions
         }
 
         services.AddSingleton<IPushSender, LoggingPushSender>();
-        services.AddScoped<IAiTaggingService, HeuristicAiTaggingService>();
+        AiSettings ai = aiSettings ?? new AiSettings();
+        services.AddScoped<HeuristicAiTaggingService>();
+        services.AddScoped<RuleOutfitGenerator>();
+        services.AddHttpClient("ollama", client => client.Timeout = TimeSpan.FromMinutes(2));
+        services.AddScoped(provider => new OllamaClient(
+            provider.GetRequiredService<IHttpClientFactory>().CreateClient("ollama"),
+            ai));
+        if (ai.UsesOllama)
+        {
+            services.AddScoped<IAiTaggingService, OllamaAiTaggingService>();
+            services.AddScoped<IOutfitGenerator, OllamaOutfitGenerator>();
+        }
+        else
+        {
+            services.AddScoped<IAiTaggingService>(provider => provider.GetRequiredService<HeuristicAiTaggingService>());
+            services.AddScoped<IOutfitGenerator>(provider => provider.GetRequiredService<RuleOutfitGenerator>());
+        }
 
         services.AddHttpClient<IWeatherProvider, OpenMeteoWeatherProvider>(client =>
         {
@@ -99,7 +117,6 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<ClosetService>();
         services.AddScoped<ScanService>();
         services.AddScoped<ScanProcessingService>();
-        services.AddScoped<IOutfitGenerator, RuleOutfitGenerator>();
         services.AddScoped<OutfitService>();
         services.AddScoped<CalendarService>();
         services.AddScoped<CommunityService>();

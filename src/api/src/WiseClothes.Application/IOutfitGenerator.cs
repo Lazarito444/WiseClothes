@@ -4,7 +4,8 @@ namespace WiseClothes.Application;
 
 /// <summary>
 /// Outfit generation port. The v1 rule-based implementation lives in
-/// Application; an AI provider can replace it behind this interface.
+/// Application; a local LLM (Ollama) or a cloud AI provider can replace it
+/// behind this interface. Async so model-backed generators never block.
 /// </summary>
 public interface IOutfitGenerator
 {
@@ -12,6 +13,11 @@ public interface IOutfitGenerator
     /// <param name="items">Confirmed, non-deleted closet items.</param>
     /// <param name="request">Generation parameters.</param>
     /// <param name="seed">Variation seed (usually the generation id).</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>Up to the requested number of distinct plans.</returns>
-    IReadOnlyList<GeneratedOutfitPlan> Generate(IReadOnlyList<ClosetItem> items, OutfitGenerationRequest request, Guid seed);
+    Task<IReadOnlyList<GeneratedOutfitPlan>> GenerateAsync(
+        IReadOnlyList<ClosetItem> items,
+        OutfitGenerationRequest request,
+        Guid seed,
+        CancellationToken cancellationToken = default);
 }

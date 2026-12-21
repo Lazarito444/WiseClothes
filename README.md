@@ -80,6 +80,9 @@ Defaults run offline; set these as env vars (`Section__Key`) in deployment:
 | `Email__SmtpHost` / `SmtpPort` / `SmtpUser` / `SmtpPassword` | empty / 587 | SMTP relay |
 | `App__BaseUrl` | `http://localhost:4200` | Links inside emails |
 | `Auth__RequireInviteCode` / `Auth__RequireVerifiedEmail` | `false` | Beta gating |
+| `Ai__Provider` | `Heuristic` | `Ollama` for local AI (ADR-0004) |
+| `Ai__OllamaBaseUrl` | `http://localhost:11434` | Ollama endpoint |
+| `Ai__OllamaTextModel` / `Ai__OllamaVisionModel` | `qwen2.5:7b-instruct` / `qwen2.5vl:7b` | Generation / tagging models |
 | `Cors__Origins__0` | `http://localhost:4200` | Allowed web origins |
 
 Client crash reporting is DSN-gated and off by default: set `sentryDsn`

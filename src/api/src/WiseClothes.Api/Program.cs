@@ -57,6 +57,12 @@ bool devActivationEnabled = builder.Configuration["Billing:DevActivationEnabled"
 string appBaseUrl = builder.Configuration["App:BaseUrl"] ?? "http://localhost:4200";
 AuthSettings authSettings = new AuthSettings(requireInviteCode, devActivationEnabled, requireVerifiedEmail, appBaseUrl);
 
+AiSettings aiSettings = new AiSettings(
+    builder.Configuration["Ai:Provider"] ?? "Heuristic",
+    builder.Configuration["Ai:OllamaBaseUrl"] ?? "http://localhost:11434",
+    builder.Configuration["Ai:OllamaTextModel"] ?? "qwen2.5:7b-instruct",
+    builder.Configuration["Ai:OllamaVisionModel"] ?? "qwen2.5vl:7b");
+
 EmailSettings emailSettings = new EmailSettings(
     builder.Configuration["Email:Provider"] ?? "Log",
     builder.Configuration["Email:FromAddress"] ?? "no-reply@wiseclothes.local",
@@ -81,7 +87,8 @@ builder.Services.AddWiseClothesInfrastructure(
     stripeSecretKey: stripeSecretKey,
     stripeWebhookSecret: stripeWebhookSecret,
     stripePriceId: stripePriceId,
-    emailSettings: emailSettings);
+    emailSettings: emailSettings,
+    aiSettings: aiSettings);
 builder.Services.AddScoped<AuthService>(provider => new AuthService(
     provider.GetRequiredService<IAppDbContext>(),
     provider.GetRequiredService<IPasswordHasher>(),

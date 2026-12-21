@@ -1,3 +1,4 @@
+using WiseClothes.Application;
 using WiseClothes.Infrastructure;
 
 HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
@@ -25,7 +26,12 @@ builder.Services.AddWiseClothesInfrastructure(
     registerScanHostedService: true,
     storageProvider: builder.Configuration["Storage:Provider"],
     azureConnectionString: builder.Configuration["Storage:AzureConnectionString"],
-    azureContainerName: builder.Configuration["Storage:AzureContainerName"]);
+    azureContainerName: builder.Configuration["Storage:AzureContainerName"],
+    aiSettings: new AiSettings(
+        builder.Configuration["Ai:Provider"] ?? "Heuristic",
+        builder.Configuration["Ai:OllamaBaseUrl"] ?? "http://localhost:11434",
+        builder.Configuration["Ai:OllamaTextModel"] ?? "qwen2.5:7b-instruct",
+        builder.Configuration["Ai:OllamaVisionModel"] ?? "qwen2.5vl:7b"));
 
 IHost host = builder.Build();
 host.Run();

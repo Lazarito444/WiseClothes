@@ -48,7 +48,7 @@ public sealed class WiseClothesTests
 
     /// <summary>Generator builds plans from a complete closet.</summary>
     [Fact]
-    public void GeneratorUsesTopBottomFootwear()
+    public async Task GeneratorUsesTopBottomFootwear()
     {
         List<ClosetItem> items = new List<ClosetItem>
         {
@@ -58,7 +58,7 @@ public sealed class WiseClothesTests
         };
         RuleOutfitGenerator generator = new RuleOutfitGenerator();
         OutfitGenerationRequest request = new OutfitGenerationRequest(OccasionCode.Casual, SeasonCode.AllSeason, 22, "clear", 1);
-        IReadOnlyList<GeneratedOutfitPlan> plans = generator.Generate(items, request, Guid.NewGuid());
+        IReadOnlyList<GeneratedOutfitPlan> plans = await generator.GenerateAsync(items, request, Guid.NewGuid());
         Assert.Single(plans);
         Assert.Contains(plans[0].Selections, s => s.Slot == GarmentCategory.Top);
         Assert.Contains(plans[0].Selections, s => s.Slot == GarmentCategory.Footwear);
@@ -66,7 +66,7 @@ public sealed class WiseClothesTests
 
     /// <summary>Generator returns nothing without footwear.</summary>
     [Fact]
-    public void GeneratorRequiresFootwear()
+    public async Task GeneratorRequiresFootwear()
     {
         List<ClosetItem> items = new List<ClosetItem>
         {
@@ -75,13 +75,13 @@ public sealed class WiseClothesTests
         };
         RuleOutfitGenerator generator = new RuleOutfitGenerator();
         OutfitGenerationRequest request = new OutfitGenerationRequest(OccasionCode.Casual, SeasonCode.AllSeason, 22, "clear", 1);
-        IReadOnlyList<GeneratedOutfitPlan> plans = generator.Generate(items, request, Guid.NewGuid());
+        IReadOnlyList<GeneratedOutfitPlan> plans = await generator.GenerateAsync(items, request, Guid.NewGuid());
         Assert.Empty(plans);
     }
 
     /// <summary>Generator can build around a dress and ignores unconfirmed items.</summary>
     [Fact]
-    public void GeneratorSupportsDressAndSkipsUnconfirmed()
+    public async Task GeneratorSupportsDressAndSkipsUnconfirmed()
     {
         List<ClosetItem> items = new List<ClosetItem>
         {
@@ -91,7 +91,7 @@ public sealed class WiseClothesTests
         };
         RuleOutfitGenerator generator = new RuleOutfitGenerator();
         OutfitGenerationRequest request = new OutfitGenerationRequest(OccasionCode.Evening, SeasonCode.Summer, 28, "clear", 1);
-        IReadOnlyList<GeneratedOutfitPlan> plans = generator.Generate(items, request, Guid.NewGuid());
+        IReadOnlyList<GeneratedOutfitPlan> plans = await generator.GenerateAsync(items, request, Guid.NewGuid());
         Assert.Single(plans);
         Assert.Contains(plans[0].Selections, s => s.Slot == GarmentCategory.Dress);
         Assert.DoesNotContain(plans[0].Selections, s => s.Slot == GarmentCategory.Top);

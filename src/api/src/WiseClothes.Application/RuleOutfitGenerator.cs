@@ -15,7 +15,17 @@ public sealed class RuleOutfitGenerator : IOutfitGenerator
     /// <param name="request">Generation parameters.</param>
     /// <param name="seed">Variation seed.</param>
     /// <returns>Distinct plans, possibly fewer than requested when the closet is thin.</returns>
-    public IReadOnlyList<GeneratedOutfitPlan> Generate(IReadOnlyList<ClosetItem> items, OutfitGenerationRequest request, Guid seed)
+    /// <param name="cancellationToken">Cancellation token (unused; kept for the port).</param>
+    public Task<IReadOnlyList<GeneratedOutfitPlan>> GenerateAsync(
+        IReadOnlyList<ClosetItem> items,
+        OutfitGenerationRequest request,
+        Guid seed,
+        CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult(Generate(items, request, seed));
+    }
+
+    private IReadOnlyList<GeneratedOutfitPlan> Generate(IReadOnlyList<ClosetItem> items, OutfitGenerationRequest request, Guid seed)
     {
         Random random = new Random(seed.GetHashCode());
         List<ClosetItem> usable = items.Where(i => !i.HasUnconfirmedTags && !i.IsDeleted).ToList();

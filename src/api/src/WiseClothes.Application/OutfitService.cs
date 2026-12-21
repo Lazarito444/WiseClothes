@@ -136,7 +136,9 @@ public sealed class OutfitService
             weather?.TempMaxC,
             weather?.ConditionCode,
             count);
-        IReadOnlyList<GeneratedOutfitPlan> plans = _generator.Generate(items, generation, Guid.NewGuid());
+        IReadOnlyList<GeneratedOutfitPlan> plans = await _generator
+            .GenerateAsync(items, generation, Guid.NewGuid(), cancellationToken)
+            .ConfigureAwait(false);
         if (plans.Count == 0)
         {
             throw AppException.Validation(
