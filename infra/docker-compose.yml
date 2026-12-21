@@ -1,0 +1,25 @@
+# Local development services for WiseClothes.
+# Usage (repo root): docker compose -f infra/docker-compose.yml up -d
+# Postgres is the only store in v1: domain data + the scan job queue
+# (jobs are rows polled by the API/Worker background service, see ADR-0002).
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: wiseclothes-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: wiseclothes
+      POSTGRES_USER: wiseclothes
+      POSTGRES_PASSWORD: wiseclothes_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - wiseclothes_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wiseclothes -d wiseclothes"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  wiseclothes_postgres_data:
