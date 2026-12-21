@@ -201,10 +201,10 @@ api.MapGet("/weather/forecast", async (string cityId, DateOnly date, WeatherServ
     Results.Ok(await weather.GetForecastAsync(cityId, date, ct))).WithName("GetForecast").WithSummary("Forecast for a city and date");
 
 // ---- Closet ----
-api.MapGet("/items", async (HttpContext context, GarmentCategory? category, OccasionCode? occasion, bool unconfirmedOnly, int? page, int? pageSize, AuthService auth, ClosetService closet, CancellationToken ct) =>
+api.MapGet("/items", async (HttpContext context, GarmentCategory? category, OccasionCode? occasion, bool? unconfirmedOnly, int? page, int? pageSize, AuthService auth, ClosetService closet, CancellationToken ct) =>
 {
     User user = await CurrentUserAsync(context, auth, ct);
-    ClosetListQuery query = new ClosetListQuery(category, occasion, unconfirmedOnly, page ?? 1, pageSize ?? 50);
+    ClosetListQuery query = new ClosetListQuery(category, occasion, unconfirmedOnly ?? false, page ?? 1, pageSize ?? 50);
     return Results.Ok(await closet.ListAsync(user, query, ct));
 }).WithName("ListItems").WithSummary("List closet items");
 api.MapPost("/items", async (HttpContext context, ItemTagsRequest request, AuthService auth, ClosetService closet, CancellationToken ct) =>

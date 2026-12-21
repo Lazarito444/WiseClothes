@@ -126,6 +126,12 @@ public sealed class ApiIntegrationTests : IClassFixture<ApiIntegrationTests.Fact
         await CreateItemAsync(client, "Bottom", "Black", "Casual");
         await CreateItemAsync(client, "Footwear", "White", "Casual");
 
+        // Regression: listing without optional query params must not 400.
+        HttpResponseMessage listItems = await client.GetAsync("/api/v1/items");
+        Assert.Equal(HttpStatusCode.OK, listItems.StatusCode);
+        using JsonDocument listDoc = await JsonDocument.ParseAsync(await listItems.Content.ReadAsStreamAsync());
+        Assert.True(listDoc.RootElement.GetProperty("totalCount").GetInt32() >= 6);
+
         HttpResponseMessage generate = await client.PostAsJsonAsync("/api/v1/outfits/generate", new
         {
             occasion = "Casual",

@@ -10,13 +10,41 @@ See `docs/adr/0001-monorepo-layout.md` for the repo/architecture decision.
 | Path | What |
 | --- | --- |
 | `src/api` | .NET 11 modular monolith (`src`: Api, Application, Domain, Infrastructure, Worker; `tests`: UnitTests, IntegrationTests) |
-| `src/web` | Angular 22.3 web app |
-| `src/mobile` | Flutter 3.50.1 app (Android + iOS) |
-| `contracts` | Committed OpenAPI snapshot (populated when the API contract lands) |
-| `infra` | Local development services (populated later) |
+| `src/web` | Angular 22.3 web app (closet, outfits, calendar, community, profile) |
+| `src/mobile` | Flutter 3.50.1 app (Android + iOS), same five sections |
+| `contracts` | Committed OpenAPI snapshot (`openapi.json`, exported from the running API) |
+| `infra` | Local PostgreSQL via `docker-compose.yml` |
 
-Status: projects are scaffolded from official generators only — no feature
-code has been written yet.
+Status: the full v1 feature set is implemented — auth with rotating refresh
+tokens, scan & digital closet (async heuristic AI tagging/cutout behind a
+port, confirm/correct flow), metered outfit generation + manual builder +
+swaps, in-app calendar with weather snapshots, weather from Open-Meteo
+(stub fallback), community publish/like/save/recreate, server-side meters
+and Premium entitlements, en-US/es/pt-BR in both clients. See ADR-0002 for
+the interim provider defaults (local storage, DB-polling queue, SkiaSharp
+heuristic AI) and their swap points.
+
+## Run locally
+
+```powershell
+# 1. Database (Postgres 17 on :5432, db/user/password: wiseclothes)
+docker compose -f infra/docker-compose.yml up -d
+
+# 2. API on http://127.0.0.1:5199 (Development applies EF migrations,
+#    hosts the scan processor, and enables the dev seed + Premium activation)
+dotnet run --project src/api/src/WiseClothes.Api --urls http://127.0.0.1:5199
+
+# 3. Optional: seed the demo account (demo@wiseclothes.dev / Demo123!)
+curl.exe -X POST http://127.0.0.1:5199/dev/seed
+
+# 4. Web on http://localhost:4200 (Node ^24.15.0; see Prerequisites)
+cd src/web; npm.cmd install; npm.cmd start
+
+# 5. Mobile: Android emulator reaches the host API at 10.0.2.2
+cd src/mobile
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:5199
+# iOS simulator / desktop: omit the define (default http://127.0.0.1:5199)
+```
 
 ## Prerequisites
 
@@ -67,4 +95,8 @@ flutter test test/widget_test.dart   # single test file
   id `dev.lazarito.wiseclothes` on Android and iOS. Changing it later touches
   Android/iOS project files.
 - AI provider, weather provider, auth provider, hosting, object storage, and
-  queue technology are deliberately undecided; see ADR-0001.
+  queue technology run on the interim defaults in
+  `docs/adr/0002-v1-provider-defaults.md` (Open-Meteo weather, local-disk
+  storage, Postgres-polling scan queue, heuristic SkiaSharp tagging behind
+  ports; production billing webhook pending a provider decision — the
+  Development-only Premium activation endpoint stands in locally).
