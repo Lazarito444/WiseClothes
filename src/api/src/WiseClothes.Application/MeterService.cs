@@ -33,15 +33,24 @@ public sealed class MeterService
         (DateTimeOffset monthStart, DateTimeOffset monthEnd) = MeterWindows.ForLocalMonth(now, zone);
         (DateTimeOffset weekStart, DateTimeOffset weekEnd) = MeterWindows.ForLocalWeek(now, zone);
 
-        int scans = await _db.ScanUsageEvents
-            .CountAsync(e => e.UserId == user.Id && e.CountedAtUtc >= monthStart && e.CountedAtUtc < monthEnd, cancellationToken)
+        // Count in memory after a user-filtered projection: DateTimeOffset
+        // range predicates are not translatable on every provider (SQLite
+        // cannot translate them), and per-user event volumes are small.
+        List<DateTimeOffset> scanTimes = await _db.ScanUsageEvents
+            .Where(e => e.UserId == user.Id)
+            .Select(e => e.CountedAtUtc)
+            .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+        int scans = scanTimes.Count(t => t >= monthStart && t < monthEnd);
         int closetCount = await _db.ClosetItems
             .CountAsync(i => i.UserId == user.Id && !i.IsDeleted, cancellationToken)
             .ConfigureAwait(false);
-        int generations = await _db.GenerationUsageEvents
-            .CountAsync(e => e.UserId == user.Id && e.CountedAtUtc >= weekStart && e.CountedAtUtc < weekEnd, cancellationToken)
+        List<DateTimeOffset> generationTimes = await _db.GenerationUsageEvents
+            .Where(e => e.UserId == user.Id)
+            .Select(e => e.CountedAtUtc)
+            .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+        int generations = generationTimes.Count(t => t >= weekStart && t < weekEnd);
 
         bool premium = user.IsPremiumAt(now);
         return new MeterSummary(

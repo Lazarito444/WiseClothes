@@ -12,8 +12,8 @@ using WiseClothes.Infrastructure;
 namespace WiseClothes.Infrastructure.Persistence.Migrations;
 
 [DbContext(typeof(WiseClothesDbContext))]
-[Migration("20261221185603_InitialCreate")]
-partial class _20261221185603_InitialCreate
+[Migration("20261221185825_InitialCreate")]
+partial class _20261221185825_InitialCreate
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -377,8 +377,9 @@ partial class _20261221185603_InitialCreate
                 b.Property<Guid>("OutfitId")
                     .HasColumnType("uuid");
 
-                b.Property<int>("Slot")
-                    .HasColumnType("integer");
+                b.Property<string>("Slot")
+                    .IsRequired()
+                    .HasColumnType("text");
 
                 b.Property<int>("SortOrder")
                     .HasColumnType("integer");

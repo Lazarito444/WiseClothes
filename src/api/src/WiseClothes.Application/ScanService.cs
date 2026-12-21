@@ -193,11 +193,13 @@ public sealed class ScanProcessingService
     /// <returns>True when a job was processed (more may be waiting).</returns>
     public async Task<bool> ProcessNextAsync(CancellationToken cancellationToken = default)
     {
-        ScanJob? job = await _db.ScanJobs
+        // Sort after materializing: SQLite cannot ORDER BY DateTimeOffset.
+        // Pending jobs are few (queue depth), so this stays cheap.
+        List<ScanJob> pending = await _db.ScanJobs
             .Where(j => j.Status == ScanStatus.Pending)
-            .OrderBy(j => j.CreatedAtUtc)
-            .FirstOrDefaultAsync(cancellationToken)
+            .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+        ScanJob? job = pending.OrderBy(j => j.CreatedAtUtc).FirstOrDefault();
         if (job is null)
         {
             return false;

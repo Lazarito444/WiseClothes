@@ -105,7 +105,7 @@ WebApplication app = builder.Build();
 using (IServiceScope scope = app.Services.CreateScope())
 {
     WiseClothesDbContext db = scope.ServiceProvider.GetRequiredService<WiseClothesDbContext>();
-    if (string.Equals(databaseProvider, "Sqlite", StringComparison.OrdinalIgnoreCase))
+    if (db.Database.ProviderName?.Contains("Sqlite", StringComparison.OrdinalIgnoreCase) == true)
     {
         await db.Database.EnsureCreatedAsync();
     }
@@ -478,6 +478,11 @@ static async Task<User> CurrentUserAsync(HttpContext context, AuthService auth, 
 static ClosetItemDto ItemForApi(ClosetItem item) => Mapping.ToDto(item);
 
 static OutfitDto OutfitForApi(Outfit outfit) => Mapping.ToDto(outfit);
+
+/// <summary>Exposes the generated Program class to integration tests.</summary>
+public partial class Program
+{
+}
 
 /// <summary>Invite-code creation request.</summary>
 /// <param name="MaxUses">Maximum redemptions.</param>

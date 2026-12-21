@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace WiseClothes.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261221185603_InitialCreate : Migration
+public partial class _20261221185825_InitialCreate : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -263,7 +263,7 @@ public partial class _20261221185603_InitialCreate : Migration
                 Id = table.Column<Guid>(type: "uuid", nullable: false),
                 OutfitId = table.Column<Guid>(type: "uuid", nullable: false),
                 ClosetItemId = table.Column<Guid>(type: "uuid", nullable: false),
-                Slot = table.Column<int>(type: "integer", nullable: false),
+                Slot = table.Column<string>(type: "text", nullable: false),
                 SortOrder = table.Column<int>(type: "integer", nullable: false)
             },
             constraints: table =>

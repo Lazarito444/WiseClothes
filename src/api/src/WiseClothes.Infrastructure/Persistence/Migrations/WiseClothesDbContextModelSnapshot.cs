@@ -16,7 +16,7 @@ partial class WiseClothesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221185603_InitialCreate";
+    public override string LastMigrationId => "20261221185825_InitialCreate";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -379,8 +379,9 @@ partial class WiseClothesDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("OutfitId")
                     .HasColumnType("uuid");
 
-                b.Property<int>("Slot")
-                    .HasColumnType("integer");
+                b.Property<string>("Slot")
+                    .IsRequired()
+                    .HasColumnType("text");
 
                 b.Property<int>("SortOrder")
                     .HasColumnType("integer");

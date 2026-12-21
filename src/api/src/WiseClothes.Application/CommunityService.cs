@@ -71,13 +71,16 @@ public sealed class CommunityService
             .Include(p => p.User)
             .Include(p => p.Outfit).ThenInclude(o => o!.Items).ThenInclude(i => i.ClosetItem).ThenInclude(i => i!.Images)
             .Where(p => p.IsPublished);
-        int total = await query.CountAsync(cancellationToken).ConfigureAwait(false);
-        List<CommunityPost> posts = await query
+        // Sort/page in memory: SQLite cannot ORDER BY DateTimeOffset.
+        // Invite-beta feed volume is small; revisit with a sortable
+        // timestamp strategy if the feed grows large.
+        List<CommunityPost> all = await query.ToListAsync(cancellationToken).ConfigureAwait(false);
+        int total = all.Count;
+        List<CommunityPost> posts = all
             .OrderByDescending(p => p.CreatedAtUtc)
             .Skip((normalizedPage - 1) * normalizedSize)
             .Take(normalizedSize)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .ToList();
 
         List<CommunityPostDto> dtos = new List<CommunityPostDto>();
         foreach (CommunityPost post in posts)
@@ -94,13 +97,13 @@ public sealed class CommunityService
     /// <returns>Saved posts, newest first.</returns>
     public async Task<IReadOnlyList<CommunityPostDto>> SavedAsync(User user, CancellationToken cancellationToken = default)
     {
-        List<CommunitySave> saves = await _db.CommunitySaves
+        List<CommunitySave> loaded = await _db.CommunitySaves
             .Include(s => s.CommunityPost).ThenInclude(p => p!.User)
             .Include(s => s.CommunityPost).ThenInclude(p => p!.Outfit).ThenInclude(o => o!.Items).ThenInclude(i => i.ClosetItem).ThenInclude(i => i!.Images)
             .Where(s => s.UserId == user.Id && s.CommunityPost != null && s.CommunityPost.IsPublished)
-            .OrderByDescending(s => s.CreatedAtUtc)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+        List<CommunitySave> saves = loaded.OrderByDescending(s => s.CreatedAtUtc).ToList();
 
         List<CommunityPostDto> dtos = new List<CommunityPostDto>();
         foreach (CommunitySave save in saves)

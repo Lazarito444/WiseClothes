@@ -56,26 +56,25 @@ public sealed class ClosetService
             items = items.Where(i => i.HasUnconfirmedTags);
         }
 
-        int total = await items.CountAsync(cancellationToken).ConfigureAwait(false);
-        List<ClosetItem> pageItems = await items
-            .OrderByDescending(i => i.CreatedAtUtc)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        List<ClosetItemDto> filtered = new List<ClosetItemDto>();
-        foreach (ClosetItem item in pageItems)
+        // Closets are capped at 300 items, so filtering/sorting/paging in
+        // memory is bounded and works on every provider (SQLite cannot
+        // ORDER BY DateTimeOffset). This also makes TotalCount reflect the
+        // occasion filter, which is evaluated from the stored code list.
+        List<ClosetItem> all = await items.ToListAsync(cancellationToken).ConfigureAwait(false);
+        List<ClosetItem> matching = new List<ClosetItem>();
+        foreach (ClosetItem item in all)
         {
             if (query.Occasion.HasValue && !item.GetOccasions().Contains(query.Occasion.Value))
             {
                 continue;
             }
 
-            filtered.Add(Mapping.ToDto(item));
+            matching.Add(item);
         }
 
-        return new PagedResponse<ClosetItemDto>(filtered, page, pageSize, total);
+        List<ClosetItem> ordered = matching.OrderByDescending(i => i.CreatedAtUtc).ToList();
+        List<ClosetItemDto> filtered = ordered.Skip((page - 1) * pageSize).Take(pageSize).Select(Mapping.ToDto).ToList();
+        return new PagedResponse<ClosetItemDto>(filtered, page, pageSize, matching.Count);
     }
 
     /// <summary>Loads one owned item with images.</summary>

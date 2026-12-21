@@ -22,6 +22,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\WiseClothes.Application\WiseClothes.Application.csproj" />
     <ProjectReference Include="..\..\src\WiseClothes.Domain\WiseClothes.Domain.csproj" />
+    <ProjectReference Include="..\..\src\WiseClothes.Infrastructure\WiseClothes.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

@@ -38,12 +38,13 @@ public sealed class CalendarService
             throw AppException.Validation(ErrorCodes.ValidationFailed, "Range end must not precede its start.");
         }
 
-        List<CalendarEntry> entries = await _db.CalendarEntries
+        List<CalendarEntry> loaded = await _db.CalendarEntries
             .Include(e => e.Outfit).ThenInclude(o => o!.Items).ThenInclude(i => i.ClosetItem).ThenInclude(i => i!.Images)
             .Where(e => e.UserId == user.Id && e.Date >= from && e.Date <= to)
-            .OrderBy(e => e.Date).ThenBy(e => e.CreatedAtUtc)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+        // Sort in memory: SQLite cannot ORDER BY DateTimeOffset.
+        List<CalendarEntry> entries = loaded.OrderBy(e => e.Date).ThenBy(e => e.CreatedAtUtc).ToList();
         return entries.Select(Mapping.ToDto).ToList();
     }
 

@@ -43,13 +43,15 @@ public sealed class OutfitService
         IQueryable<Outfit> query = _db.Outfits
             .Include(o => o.Items).ThenInclude(i => i.ClosetItem!).ThenInclude(i => i.Images)
             .Where(o => o.UserId == user.Id && !o.IsDeleted);
-        int total = await query.CountAsync(cancellationToken).ConfigureAwait(false);
-        List<Outfit> outfits = await query
+        // Sort/page in memory: SQLite cannot ORDER BY DateTimeOffset, and
+        // per-user outfit volumes are small at beta scale.
+        List<Outfit> all = await query.ToListAsync(cancellationToken).ConfigureAwait(false);
+        int total = all.Count;
+        List<Outfit> outfits = all
             .OrderByDescending(o => o.CreatedAtUtc)
             .Skip((normalizedPage - 1) * normalizedSize)
             .Take(normalizedSize)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .ToList();
         List<OutfitDto> dtos = outfits.Select(Mapping.ToDto).ToList();
         return new PagedResponse<OutfitDto>(dtos, normalizedPage, normalizedSize, total);
     }

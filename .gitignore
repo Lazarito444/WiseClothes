@@ -41,3 +41,7 @@ appsettings.*.Development.local.json
 # Coverage / misc
 coverage/
 *.log
+
+# Local object storage (dev uploads; production uses S3-compatible storage)
+data/uploads/
+**/data/uploads/

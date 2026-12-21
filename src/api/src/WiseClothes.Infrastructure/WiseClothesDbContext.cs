@@ -129,6 +129,11 @@ public sealed class WiseClothesDbContext : DbContext, IAppDbContext
             entity.Property(o => o.WeatherCondition).HasMaxLength(64);
         });
 
+        modelBuilder.Entity<OutfitItem>(entity =>
+        {
+            entity.Property(i => i.Slot).HasConversion<string>();
+        });
+
         modelBuilder.Entity<CalendarEntry>(entity =>
         {
             entity.Property(e => e.Kind).HasConversion<string>();
