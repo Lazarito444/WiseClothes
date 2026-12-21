@@ -5,15 +5,7 @@ import { ClosetItemDto, OutfitDto } from '../core/api/api.models';
 import { AuthService } from '../core/auth.service';
 import { I18nService } from '../core/i18n.service';
 import { ItemImageComponent } from './item-image.component';
-
-/**
- * Plan/publish intent emitted by the outfit card.
- */
-export interface OutfitCardAction {
-  outfitId: string;
-  date: string;
-  caption: string;
-}
+import type { OutfitCardAction } from './outfit-card-action';
 
 /**
  * Presentational outfit card: item cutouts, occasion/season/weather

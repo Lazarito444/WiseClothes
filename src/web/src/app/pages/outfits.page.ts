@@ -5,7 +5,8 @@ import { ApiService } from '../core/api.service';
 import { ClosetItemDto, OutfitDto, WeatherCityDto } from '../core/api/api.models';
 import { AuthService } from '../core/auth.service';
 import { I18nService } from '../core/i18n.service';
-import { OutfitCardComponent, OutfitCardAction } from '../shared/outfit-card.component';
+import { OutfitCardComponent } from '../shared/outfit-card.component';
+import type { OutfitCardAction } from '../shared/outfit-card-action';
 
 /**
  * Outfits page: metered generation (weather-aware), the free manual
