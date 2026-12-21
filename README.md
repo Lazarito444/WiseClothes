@@ -9,7 +9,7 @@ See `docs/adr/0001-monorepo-layout.md` for the repo/architecture decision.
 
 | Path | What |
 | --- | --- |
-| `src/api` | .NET 11 modular monolith (`src`: Api, Application, Domain, Infrastructure, Worker; `tests`: UnitTests, IntegrationTests) |
+| `src/api` | .NET 11 modular monolith (`src`: Api, Application, Domain, Infrastructure, Worker; `tests`: UnitTests, IntegrationTests, ArchitectureTests) |
 | `src/web` | Angular 22.3 web app (closet, outfits, calendar, community, profile) |
 | `src/mobile` | Flutter 3.50.1 app (Android + iOS), same five sections |
 | `contracts` | Committed OpenAPI snapshot (`openapi.json`, exported from the running API) |
