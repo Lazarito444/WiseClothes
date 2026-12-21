@@ -16,7 +16,7 @@ partial class WiseClothesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221200316_AddStripeBilling";
+    public override string LastMigrationId => "20261221214630_AddEmailVerificationAndActionTokens";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -509,6 +509,9 @@ partial class WiseClothesDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(320)
                     .HasColumnType("character varying(320)");
 
+                b.Property<DateTimeOffset?>("EmailVerifiedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<bool>("IsDeleted")
                     .HasColumnType("boolean");
 
@@ -557,6 +560,43 @@ partial class WiseClothesDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("StripeCustomerId");
 
                 b.ToTable("Users");
+            });
+
+        modelBuilder.Entity("WiseClothes.Domain.UserActionToken", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset>("ExpiresAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Purpose")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.Property<DateTimeOffset?>("UsedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TokenHash")
+                    .IsUnique();
+
+                b.HasIndex("UserId", "Purpose");
+
+                b.ToTable("UserActionTokens");
             });
 
         modelBuilder.Entity("WiseClothes.Domain.CalendarEntry", b =>

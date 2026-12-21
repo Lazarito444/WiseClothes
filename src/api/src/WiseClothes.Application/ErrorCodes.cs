@@ -59,4 +59,7 @@ public static class ErrorCodes
 
     /// <summary>Billing webhook signature verification failed.</summary>
     public const string BillingInvalidSignature = "billing_invalid_signature";
+
+    /// <summary>Emailed action token is unknown, expired, or already used.</summary>
+    public const string InvalidActionToken = "invalid_action_token";
 }

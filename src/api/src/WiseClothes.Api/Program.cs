@@ -43,10 +43,21 @@ if (string.IsNullOrWhiteSpace(jwtSigningKey))
 }
 
 bool requireInviteCode = bool.TryParse(builder.Configuration["Auth:RequireInviteCode"], out bool requireInvite) && requireInvite;
+bool requireVerifiedEmail = bool.TryParse(builder.Configuration["Auth:RequireVerifiedEmail"], out bool verifiedRequired) && verifiedRequired;
 bool devActivationEnabled = builder.Configuration["Billing:DevActivationEnabled"] is string billingValue
     ? bool.TryParse(billingValue, out bool billingParsed) && billingParsed
     : builder.Environment.IsDevelopment();
-AuthSettings authSettings = new AuthSettings(requireInviteCode, devActivationEnabled);
+string appBaseUrl = builder.Configuration["App:BaseUrl"] ?? "http://localhost:4200";
+AuthSettings authSettings = new AuthSettings(requireInviteCode, devActivationEnabled, requireVerifiedEmail, appBaseUrl);
+
+EmailSettings emailSettings = new EmailSettings(
+    builder.Configuration["Email:Provider"] ?? "Log",
+    builder.Configuration["Email:FromAddress"] ?? "no-reply@wiseclothes.local",
+    builder.Configuration["Email:FromName"] ?? "WiseClothes",
+    builder.Configuration["Email:SmtpHost"],
+    int.TryParse(builder.Configuration["Email:SmtpPort"], out int smtpPort) ? smtpPort : 587,
+    builder.Configuration["Email:SmtpUser"],
+    builder.Configuration["Email:SmtpPassword"]);
 
 // ---- Services ----
 builder.Services.AddWiseClothesInfrastructure(
@@ -62,14 +73,17 @@ builder.Services.AddWiseClothesInfrastructure(
     azureContainerName: azureContainerName,
     stripeSecretKey: stripeSecretKey,
     stripeWebhookSecret: stripeWebhookSecret,
-    stripePriceId: stripePriceId);
+    stripePriceId: stripePriceId,
+    emailSettings: emailSettings);
 builder.Services.AddScoped<AuthService>(provider => new AuthService(
     provider.GetRequiredService<IAppDbContext>(),
     provider.GetRequiredService<IPasswordHasher>(),
     provider.GetRequiredService<IJwtTokenService>(),
     provider.GetRequiredService<IClock>(),
     provider.GetRequiredService<MeterService>(),
-    authSettings));
+    authSettings,
+    provider.GetRequiredService<IEmailSender>(),
+    provider.GetRequiredService<ILogger<AuthService>>()));
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -173,6 +187,27 @@ auth.MapPost("/login", async (LoginRequest request, AuthService service, Cancell
     Results.Ok(await service.LoginAsync(request, ct))).AllowAnonymous().WithName("Login").WithSummary("Sign in");
 auth.MapPost("/refresh", async (RefreshRequest request, AuthService service, CancellationToken ct) =>
     Results.Ok(await service.RefreshAsync(request, ct))).AllowAnonymous().WithName("Refresh").WithSummary("Rotate refresh token");
+auth.MapPost("/email/verify", async (VerifyEmailRequest request, AuthService service, CancellationToken ct) =>
+{
+    await service.VerifyEmailAsync(request, ct);
+    return Results.NoContent();
+}).AllowAnonymous().WithName("VerifyEmail").WithSummary("Verify email with the emailed token");
+auth.MapPost("/email/resend", async (HttpContext context, AuthService service, CancellationToken ct) =>
+{
+    User user = await CurrentUserAsync(context, service, ct);
+    await service.ResendVerificationAsync(user, ct);
+    return Results.NoContent();
+}).RequireAuthorization().WithName("ResendVerification").WithSummary("Re-send the verification email");
+auth.MapPost("/password/forgot", async (ForgotPasswordRequest request, AuthService service, CancellationToken ct) =>
+{
+    await service.ForgotPasswordAsync(request, ct);
+    return Results.NoContent();
+}).AllowAnonymous().WithName("ForgotPassword").WithSummary("Request a password-reset email (always generic)");
+auth.MapPost("/password/reset", async (ResetPasswordRequest request, AuthService service, CancellationToken ct) =>
+{
+    await service.ResetPasswordAsync(request, ct);
+    return Results.NoContent();
+}).AllowAnonymous().WithName("ResetPassword").WithSummary("Set a new password with the emailed token");
 auth.MapPost("/logout", async (HttpContext context, LogoutRequest request, AuthService service, CancellationToken ct) =>
 {
     User user = await CurrentUserAsync(context, service, ct);

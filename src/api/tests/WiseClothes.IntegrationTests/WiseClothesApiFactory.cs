@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using WiseClothes.Application;
 using WiseClothes.Infrastructure;
 
@@ -25,6 +26,9 @@ public sealed class WiseClothesApiFactory : WebApplicationFactory<Program>
 
     /// <summary>Gets the unique storage root for this factory run.</summary>
     public string StorageRoot { get; } = Path.Combine(Path.GetTempPath(), "wiseclothes-uploads-" + Guid.NewGuid().ToString("N"));
+
+    /// <summary>Gets the capturing email sender tests inspect.</summary>
+    public CapturingEmailSender EmailSender { get; } = new CapturingEmailSender();
 
     /// <summary>Configures the test host.</summary>
     /// <param name="builder">Web host builder.</param>
@@ -55,6 +59,8 @@ public sealed class WiseClothesApiFactory : WebApplicationFactory<Program>
 
             services.AddDbContext<WiseClothesDbContext>(options => options.UseSqlite("Data Source=" + DatabasePath));
             services.AddScoped<IAppDbContext>(provider => provider.GetRequiredService<WiseClothesDbContext>());
+            services.RemoveAll<IEmailSender>();
+            services.AddSingleton<IEmailSender>(EmailSender);
         });
     }
 }

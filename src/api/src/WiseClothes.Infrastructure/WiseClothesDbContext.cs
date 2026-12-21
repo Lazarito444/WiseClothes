@@ -28,6 +28,9 @@ public sealed class WiseClothesDbContext : DbContext, IAppDbContext
     /// <summary>Gets the invite codes set.</summary>
     public DbSet<InviteCode> InviteCodes => Set<InviteCode>();
 
+    /// <summary>Gets the emailed single-use action tokens set.</summary>
+    public DbSet<UserActionToken> UserActionTokens => Set<UserActionToken>();
+
     /// <summary>Gets the closet items set.</summary>
     public DbSet<ClosetItem> ClosetItems => Set<ClosetItem>();
 
@@ -91,6 +94,14 @@ public sealed class WiseClothesDbContext : DbContext, IAppDbContext
         {
             entity.HasIndex(i => i.CodeHash).IsUnique();
             entity.Property(i => i.CodeHash).HasMaxLength(128);
+        });
+
+        modelBuilder.Entity<UserActionToken>(entity =>
+        {
+            entity.Property(t => t.Purpose).HasConversion<string>();
+            entity.Property(t => t.TokenHash).HasMaxLength(128);
+            entity.HasIndex(t => t.TokenHash).IsUnique();
+            entity.HasIndex(t => new { t.UserId, t.Purpose });
         });
 
         modelBuilder.Entity<ClosetItem>(entity =>

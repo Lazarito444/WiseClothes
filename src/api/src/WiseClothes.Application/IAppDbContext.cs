@@ -19,6 +19,9 @@ public interface IAppDbContext
     /// <summary>Gets the invite codes set.</summary>
     DbSet<InviteCode> InviteCodes { get; }
 
+    /// <summary>Gets the emailed single-use action tokens set.</summary>
+    DbSet<UserActionToken> UserActionTokens { get; }
+
     /// <summary>Gets the closet items set.</summary>
     DbSet<ClosetItem> ClosetItems { get; }
 

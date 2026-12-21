@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using WiseClothes.Domain;
 
 namespace WiseClothes.Application;
@@ -21,6 +22,8 @@ public sealed class AuthService
     private readonly IClock _clock;
     private readonly MeterService _meters;
     private readonly AuthSettings _settings;
+    private readonly IEmailSender _email;
+    private readonly ILogger<AuthService> _logger;
 
     /// <summary>Creates the auth service.</summary>
     /// <param name="db">Persistence port.</param>
@@ -29,13 +32,17 @@ public sealed class AuthService
     /// <param name="clock">Clock port.</param>
     /// <param name="meters">Meter service.</param>
     /// <param name="settings">Auth settings.</param>
+    /// <param name="email">Transactional email port.</param>
+    /// <param name="logger">Logger (email failures never break auth).</param>
     public AuthService(
         IAppDbContext db,
         IPasswordHasher passwords,
         IJwtTokenService jwt,
         IClock clock,
         MeterService meters,
-        AuthSettings settings)
+        AuthSettings settings,
+        IEmailSender email,
+        ILogger<AuthService> logger)
     {
         _db = db;
         _passwords = passwords;
@@ -43,6 +50,8 @@ public sealed class AuthService
         _clock = clock;
         _meters = meters;
         _settings = settings;
+        _email = email;
+        _logger = logger;
     }
 
     /// <summary>Normalizes an email for storage and lookup.</summary>
@@ -158,6 +167,7 @@ public sealed class AuthService
         }
 
         await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await TrySendVerificationAsync(user, cancellationToken).ConfigureAwait(false);
         return await IssueTokensAsync(user, cancellationToken).ConfigureAwait(false);
     }
 
@@ -177,8 +187,158 @@ public sealed class AuthService
             throw AppException.Unauthorized(ErrorCodes.InvalidCredentials, "Invalid email or password.");
         }
 
+        if (_settings.RequireVerifiedEmail && user.EmailVerifiedAtUtc is null)
+        {
+            throw AppException.Unauthorized(ErrorCodes.InvalidActionToken, "Verify your email before signing in.");
+        }
+
         return await IssueTokensAsync(user, cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>Marks the email verified using the emailed token (single use).</summary>
+    /// <param name="request">Token.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>A task representing the operation.</returns>
+    public async Task VerifyEmailAsync(VerifyEmailRequest request, CancellationToken cancellationToken = default)
+    {
+        UserActionToken token = await ConsumeActionTokenAsync(request.Token, UserActionPurpose.EmailVerification, cancellationToken).ConfigureAwait(false);
+        User user = await _db.Users.FirstOrDefaultAsync(u => u.Id == token.UserId && !u.IsDeleted, cancellationToken).ConfigureAwait(false)
+            ?? throw AppException.Validation(ErrorCodes.InvalidActionToken, "Token is invalid or expired.");
+        user.EmailVerifiedAtUtc ??= _clock.UtcNow;
+        await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Re-sends the verification email to the signed-in user.</summary>
+    /// <param name="user">The user.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>A task representing the operation.</returns>
+    public async Task ResendVerificationAsync(User user, CancellationToken cancellationToken = default)
+    {
+        if (user.EmailVerifiedAtUtc is not null)
+        {
+            return;
+        }
+
+        await SendVerificationAsync(user, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Starts a password reset. Always a no-op response, even for unknown
+    /// emails, to prevent account enumeration.
+    /// </summary>
+    /// <param name="request">Email.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>A task representing the operation.</returns>
+    public async Task ForgotPasswordAsync(ForgotPasswordRequest request, CancellationToken cancellationToken = default)
+    {
+        string email = NormalizeEmail(request.Email);
+        User? user = await _db.Users.FirstOrDefaultAsync(u => u.Email == email && !u.IsDeleted, cancellationToken).ConfigureAwait(false);
+        if (user is null)
+        {
+            return;
+        }
+
+        string plaintext = await CreateActionTokenAsync(user, UserActionPurpose.PasswordReset, TimeSpan.FromHours(1), cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await _email.SendAsync(AccountEmails.PasswordReset(user, plaintext, _settings.AppBaseUrl), cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Failed to send password reset email.");
+        }
+    }
+
+    /// <summary>
+    /// Completes a password reset: sets the new password, marks the token
+    /// used, and revokes every refresh token (all sessions).
+    /// </summary>
+    /// <param name="request">Token and new password.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>A task representing the operation.</returns>
+    public async Task ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 8)
+        {
+            throw AppException.Validation(ErrorCodes.WeakPassword, "Password must be at least 8 characters.");
+        }
+
+        UserActionToken token = await ConsumeActionTokenAsync(request.Token, UserActionPurpose.PasswordReset, cancellationToken).ConfigureAwait(false);
+        User user = await _db.Users.FirstOrDefaultAsync(u => u.Id == token.UserId && !u.IsDeleted, cancellationToken).ConfigureAwait(false)
+            ?? throw AppException.Validation(ErrorCodes.InvalidActionToken, "Token is invalid or expired.");
+        user.PasswordHash = _passwords.Hash(request.NewPassword);
+
+        List<RefreshToken> tokens = await _db.RefreshTokens
+            .Where(t => t.UserId == user.Id && t.RevokedAtUtc == null)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        DateTimeOffset now = _clock.UtcNow;
+        foreach (RefreshToken refresh in tokens)
+        {
+            refresh.RevokedAtUtc = now;
+        }
+
+        await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Creates a single-use action token and returns its plaintext.</summary>
+    /// <param name="user">The user.</param>
+    /// <param name="purpose">Token purpose.</param>
+    /// <param name="lifetime">Validity window.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The plaintext token (only the hash is stored).</returns>
+    public async Task<string> CreateActionTokenAsync(User user, UserActionPurpose purpose, TimeSpan lifetime, CancellationToken cancellationToken = default)
+    {
+        string plaintext = Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
+        _db.UserActionTokens.Add(new UserActionToken
+        {
+            Id = Guid.NewGuid(),
+            UserId = user.Id,
+            Purpose = purpose,
+            TokenHash = HashToken(plaintext),
+            ExpiresAtUtc = _clock.UtcNow.Add(lifetime),
+            CreatedAtUtc = _clock.UtcNow,
+        });
+        await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return plaintext;
+    }
+
+    private async Task<UserActionToken> ConsumeActionTokenAsync(string? plaintext, UserActionPurpose purpose, CancellationToken cancellationToken)
+    {
+        string hash = HashToken(plaintext ?? string.Empty);
+        UserActionToken? token = await _db.UserActionTokens
+            .FirstOrDefaultAsync(t => t.TokenHash == hash && t.Purpose == purpose, cancellationToken)
+            .ConfigureAwait(false);
+        if (token is null || token.UsedAtUtc is not null || token.ExpiresAtUtc <= _clock.UtcNow)
+        {
+            throw AppException.Validation(ErrorCodes.InvalidActionToken, "Token is invalid or expired.");
+        }
+
+        token.UsedAtUtc = _clock.UtcNow;
+        return token;
+    }
+
+    private async Task TrySendVerificationAsync(User user, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await SendVerificationAsync(user, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Registration must not fail because the email provider is down.
+            _logger.LogError(ex, "Failed to send verification email.");
+        }
+    }
+
+    private async Task SendVerificationAsync(User user, CancellationToken cancellationToken)
+    {
+        string plaintext = await CreateActionTokenAsync(user, UserActionPurpose.EmailVerification, TimeSpan.FromHours(24), cancellationToken).ConfigureAwait(false);
+        await _email.SendAsync(AccountEmails.Verification(user, plaintext, _settings.AppBaseUrl), cancellationToken).ConfigureAwait(false);
+    }
+
+    private static string Base64UrlEncode(byte[] bytes) =>
+        Convert.ToBase64String(bytes).Replace('+', '-').Replace('/', '_').TrimEnd('=');
 
     /// <summary>Rotates a refresh token and issues a fresh pair.</summary>
     /// <param name="request">Current refresh token.</param>

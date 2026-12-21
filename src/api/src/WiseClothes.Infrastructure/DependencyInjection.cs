@@ -26,6 +26,7 @@ public static class InfrastructureServiceCollectionExtensions
     /// <param name="stripeSecretKey">Stripe secret key (billing disabled when empty).</param>
     /// <param name="stripeWebhookSecret">Stripe webhook signing secret.</param>
     /// <param name="stripePriceId">Stripe Premium subscription price id.</param>
+    /// <param name="emailSettings">Transactional email configuration (dev logging default).</param>
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddWiseClothesInfrastructure(
         this IServiceCollection services,
@@ -41,7 +42,8 @@ public static class InfrastructureServiceCollectionExtensions
         string? azureContainerName = null,
         string? stripeSecretKey = null,
         string? stripeWebhookSecret = null,
-        string? stripePriceId = null)
+        string? stripePriceId = null,
+        EmailSettings? emailSettings = null)
     {
         bool useSqlite = string.Equals(databaseProvider, "Sqlite", StringComparison.OrdinalIgnoreCase);
         services.AddDbContext<WiseClothesDbContext>(options =>
@@ -73,6 +75,17 @@ public static class InfrastructureServiceCollectionExtensions
 
         services.AddSingleton<IBillingProvider>(
             new StripeBillingProvider(stripeSecretKey ?? string.Empty, stripeWebhookSecret ?? string.Empty, stripePriceId ?? string.Empty));
+        EmailSettings email = emailSettings ?? new EmailSettings("Log", "no-reply@wiseclothes.local", "WiseClothes");
+        if (string.Equals(email.Provider, "Smtp", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddSingleton<IEmailSender>(new SmtpEmailSender(email));
+        }
+        else
+        {
+            services.AddSingleton<IEmailSender, LoggingEmailSender>();
+        }
+
+        services.AddSingleton<IPushSender, LoggingPushSender>();
         services.AddScoped<IAiTaggingService, HeuristicAiTaggingService>();
 
         services.AddHttpClient<IWeatherProvider, OpenMeteoWeatherProvider>(client =>

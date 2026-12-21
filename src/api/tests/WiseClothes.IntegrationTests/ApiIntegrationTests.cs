@@ -192,6 +192,45 @@ public sealed class ApiIntegrationTests : IClassFixture<WiseClothesApiFactory>
         Assert.Equal(1, meterDoc.RootElement.GetProperty("scansUsedThisMonth").GetInt32());
     }
 
+    /// <summary>Verification links are single use; password reset rotates the password and revokes sessions.</summary>
+    [Fact]
+    public async Task EmailVerificationAndPasswordReset()
+    {
+        string email = NewEmail("email");
+        using HttpClient client = _factory.CreateClient();
+        AuthTokens tokens = await RegisterAsync(client, email);
+
+        string? verifyToken = await _factory.EmailSender.LastTokenForAsync(email);
+        Assert.NotNull(verifyToken);
+        HttpResponseMessage verified = await client.PostAsJsonAsync("/api/v1/auth/email/verify", new { token = verifyToken });
+        Assert.Equal(HttpStatusCode.NoContent, verified.StatusCode);
+        HttpResponseMessage replay = await client.PostAsJsonAsync("/api/v1/auth/email/verify", new { token = verifyToken });
+        Assert.Equal(HttpStatusCode.BadRequest, replay.StatusCode);
+
+        HttpResponseMessage forgot = await client.PostAsJsonAsync("/api/v1/auth/password/forgot", new { email });
+        Assert.Equal(HttpStatusCode.NoContent, forgot.StatusCode);
+        string? resetToken = await _factory.EmailSender.LastTokenForAsync(email);
+        Assert.NotNull(resetToken);
+
+        HttpResponseMessage reset = await client.PostAsJsonAsync("/api/v1/auth/password/reset", new { token = resetToken, newPassword = "NewPassword456!" });
+        Assert.Equal(HttpStatusCode.NoContent, reset.StatusCode);
+
+        HttpResponseMessage oldLogin = await client.PostAsJsonAsync("/api/v1/auth/login", new { email, password = "Password123!" });
+        Assert.Equal(HttpStatusCode.Unauthorized, oldLogin.StatusCode);
+        HttpResponseMessage newLogin = await client.PostAsJsonAsync("/api/v1/auth/login", new { email, password = "NewPassword456!" });
+        Assert.Equal(HttpStatusCode.OK, newLogin.StatusCode);
+
+        // Sessions issued before the reset are revoked.
+        HttpResponseMessage staleRefresh = await client.PostAsJsonAsync("/api/v1/auth/refresh", new { refreshToken = tokens.RefreshToken });
+        Assert.Equal(HttpStatusCode.Unauthorized, staleRefresh.StatusCode);
+
+        // Unknown emails get the same generic answer and no email.
+        int before = _factory.EmailSender.Messages.Count;
+        HttpResponseMessage unknown = await client.PostAsJsonAsync("/api/v1/auth/password/forgot", new { email = NewEmail("nobody") });
+        Assert.Equal(HttpStatusCode.NoContent, unknown.StatusCode);
+        Assert.Equal(before, _factory.EmailSender.Messages.Count);
+    }
+
     /// <summary>Data export returns the caller's data; deletion revokes the account.</summary>
     [Fact]
     public async Task ExportAndDeleteAccount()

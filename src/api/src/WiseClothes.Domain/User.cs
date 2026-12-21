@@ -60,6 +60,9 @@ public sealed class User
     /// <summary>Gets or sets the Stripe subscription id, if subscribed.</summary>
     public string? StripeSubscriptionId { get; set; }
 
+    /// <summary>Gets or sets when the email was verified (UTC), or null if unverified.</summary>
+    public DateTimeOffset? EmailVerifiedAtUtc { get; set; }
+
     /// <summary>Gets or sets the account creation timestamp (UTC).</summary>
     public DateTimeOffset CreatedAtUtc { get; set; }
 
