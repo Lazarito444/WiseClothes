@@ -1,5 +1,5 @@
 name: wiseclothes
-description: "A new Flutter project."
+description: "WiseClothes — digital AI wardrobe: scan clothes, build a closet, generate outfits, plan them in a calendar, and share with the community."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -30,11 +30,15 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  material_ui: ^1.1.0
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
+  http: ^1.7.0
+  image_picker: ^1.2.4
+  shared_preferences: ^2.5.6
+  intl: ^0.20.3
+  material_ui: ^1.14.0
 
 dev_dependencies:
   flutter_test:

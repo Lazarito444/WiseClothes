@@ -12,5 +12,16 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    let controller = engineBridge.applicationRegistrar.messenger
+    let channel = FlutterMethodChannel(
+      name: "wiseclothes/timezone",
+      binaryMessenger: controller)
+    channel.setMethodCallHandler { call, result in
+      if call.method == "getLocalTimezone" {
+        result(NSTimeZone.local.identifier)
+      } else {
+        result(FlutterMethodNotImplemented)
+      }
+    }
   }
 }

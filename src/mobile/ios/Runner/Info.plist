@@ -26,6 +26,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>WiseClothes uses the camera to scan garments into your digital closet.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>WiseClothes accesses your photos to scan garments into your digital closet.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
