@@ -4,22 +4,8 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wiseclothes/core/api_exception.dart';
 import 'package:wiseclothes/core/models.dart';
-
-/// API failure carrying the server's language-neutral error code.
-class ApiException implements Exception {
-  /// Creates an API exception.
-  const ApiException(this.code, this.statusCode);
-
-  /// Language-neutral error code (clients localize it).
-  final String code;
-
-  /// HTTP status code.
-  final int statusCode;
-
-  @override
-  String toString() => 'ApiException($code, $statusCode)';
-}
 
 /// Typed HTTP client for the WiseClothes API.
 ///

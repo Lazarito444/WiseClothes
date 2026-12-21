@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:wiseclothes/core/api_exception.dart';
 import 'package:wiseclothes/core/api_client.dart';
 import 'package:wiseclothes/core/app_strings.dart';
 import 'package:wiseclothes/core/models.dart';
