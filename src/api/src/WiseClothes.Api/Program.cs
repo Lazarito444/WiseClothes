@@ -11,6 +11,13 @@ using WiseClothes.Infrastructure;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
+// Structured JSON logs outside Development (parseable by log shippers;
+// dev keeps the readable console format).
+if (!builder.Environment.IsDevelopment())
+{
+    builder.Logging.AddJsonConsole();
+}
+
 // ---- Configuration (composition root) ----
 string connectionString = builder.Configuration.GetConnectionString("Default")
     ?? "Host=localhost;Port=5432;Database=wiseclothes;Username=wiseclothes;Password=wiseclothes_dev";
@@ -103,6 +110,7 @@ builder.Services
         };
     });
 builder.Services.AddAuthorization();
+builder.Services.AddHealthChecks().AddDbContextCheck<WiseClothesDbContext>("database");
 builder.Services.AddOpenApi();
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
@@ -173,8 +181,23 @@ if (app.Environment.IsDevelopment())
 
 RouteGroupBuilder api = app.MapGroup("/api/v1").RequireAuthorization();
 
-// Health (anonymous liveness for local tooling).
-app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
+// Health (anonymous): live process + database reachability as JSON.
+app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+{
+    ResponseWriter = async (HttpContext context, Microsoft.Extensions.Diagnostics.HealthChecks.HealthReport report) =>
+    {
+        context.Response.ContentType = "application/json";
+        await context.Response.WriteAsJsonAsync(new
+        {
+            status = report.Status.ToString(),
+            checks = report.Entries.Select(entry => new
+            {
+                name = entry.Key,
+                status = entry.Value.Status.ToString(),
+            }),
+        });
+    },
+}).AllowAnonymous();
 
 // ---- Auth ----
 RouteGroupBuilder auth = app.MapGroup("/api/v1/auth").RequireRateLimiting("auth");

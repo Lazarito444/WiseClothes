@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wiseclothes/core/api_client.dart';
 import 'package:wiseclothes/core/app_strings.dart';
@@ -9,9 +10,24 @@ import 'package:wiseclothes/features/community_screen.dart';
 import 'package:wiseclothes/features/outfits_screen.dart';
 import 'package:wiseclothes/features/profile_screen.dart';
 
-/// WiseClothes mobile entry point.
-void main() {
-  runApp(const WiseClothesApp());
+/// Sentry DSN injected at build time (--dart-define=SENTRY_DSN=...).
+const String sentryDsn = String.fromEnvironment('SENTRY_DSN');
+
+/// WiseClothes mobile entry point; crash reporting only starts when a DSN
+/// is configured, so local runs never send anything.
+Future<void> main() async {
+  if (sentryDsn.isEmpty) {
+    runApp(const WiseClothesApp());
+    return;
+  }
+
+  await SentryFlutter.init(
+    (SentryFlutterOptions options) {
+      options.dsn = sentryDsn;
+      options.tracesSampleRate = 0.1;
+    },
+    appRunner: () => runApp(const WiseClothesApp()),
+  );
 }
 
 /// Root widget: owns the API client + locale, gates auth, and hosts the
