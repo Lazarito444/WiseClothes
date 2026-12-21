@@ -196,6 +196,19 @@ api.MapGet("/me/meters", async (HttpContext context, AuthService service, MeterS
     User user = await CurrentUserAsync(context, service, ct);
     return Results.Ok(await meters.GetSummaryAsync(user, ct));
 }).WithName("GetMeters").WithSummary("Usage meter snapshot");
+api.MapGet("/me/export", async (HttpContext context, AuthService auth, AccountService accounts, CancellationToken ct) =>
+{
+    User user = await CurrentUserAsync(context, auth, ct);
+    Dictionary<string, object?> export = await accounts.ExportAsync(user, ct);
+    byte[] json = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(export);
+    return Results.File(json, "application/json", $"wiseclothes-export-{user.Id:N}.json");
+}).WithName("ExportAccount").WithSummary("Download all data stored about me (JSON)");
+api.MapDelete("/me", async (HttpContext context, [Microsoft.AspNetCore.Mvc.FromBody] DeleteAccountRequest request, AuthService auth, AccountService accounts, CancellationToken ct) =>
+{
+    User user = await CurrentUserAsync(context, auth, ct);
+    await accounts.DeleteAsync(user, request, ct);
+    return Results.NoContent();
+}).WithName("DeleteAccount").WithSummary("Delete my account (password re-authentication)");
 api.MapPost("/me/entitlement/activate", async (HttpContext context, AuthService service, CancellationToken ct) =>
 {
     User user = await CurrentUserAsync(context, service, ct);

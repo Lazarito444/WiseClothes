@@ -192,6 +192,43 @@ public sealed class ApiIntegrationTests : IClassFixture<WiseClothesApiFactory>
         Assert.Equal(1, meterDoc.RootElement.GetProperty("scansUsedThisMonth").GetInt32());
     }
 
+    /// <summary>Data export returns the caller's data; deletion revokes the account.</summary>
+    [Fact]
+    public async Task ExportAndDeleteAccount()
+    {
+        string email = NewEmail("privacy");
+        AuthTokens tokens = await RegisterAsync(_factory.CreateClient(), email);
+        using HttpClient client = AuthedClient(tokens);
+        await CreateItemAsync(client, "Top", "White", "Casual");
+
+        HttpResponseMessage export = await client.GetAsync("/api/v1/me/export");
+        Assert.Equal(HttpStatusCode.OK, export.StatusCode);
+        using JsonDocument exportDoc = await JsonDocument.ParseAsync(await export.Content.ReadAsStreamAsync());
+        Assert.Equal(email, exportDoc.RootElement.GetProperty("profile").GetProperty("email").GetString());
+        Assert.Equal(1, exportDoc.RootElement.GetProperty("closetItems").GetArrayLength());
+        Assert.False(exportDoc.RootElement.GetProperty("profile").TryGetProperty("passwordHash", out _));
+
+        HttpResponseMessage wrongPassword = await client.SendAsync(new HttpRequestMessage(HttpMethod.Delete, "/api/v1/me")
+        {
+            Content = JsonContent.Create(new { password = "not-the-password" }),
+        });
+        Assert.Equal(HttpStatusCode.Unauthorized, wrongPassword.StatusCode);
+
+        HttpResponseMessage delete = await client.SendAsync(new HttpRequestMessage(HttpMethod.Delete, "/api/v1/me")
+        {
+            Content = JsonContent.Create(new { password = "Password123!" }),
+        });
+        Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+
+        HttpResponseMessage afterDelete = await client.GetAsync("/api/v1/me");
+        Assert.Equal(HttpStatusCode.Unauthorized, afterDelete.StatusCode);
+
+        HttpResponseMessage reuseRefresh = await _factory.CreateClient().PostAsJsonAsync(
+            "/api/v1/auth/refresh",
+            new { refreshToken = tokens.RefreshToken });
+        Assert.Equal(HttpStatusCode.Unauthorized, reuseRefresh.StatusCode);
+    }
+
     /// <summary>Development Premium activation lifts the weekly generation cap.</summary>
     [Fact]
     public async Task PremiumActivationIsUnlimited()

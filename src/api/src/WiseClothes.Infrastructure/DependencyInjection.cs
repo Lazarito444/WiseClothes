@@ -91,6 +91,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<CalendarService>();
         services.AddScoped<CommunityService>();
         services.AddScoped<BillingService>();
+        services.AddScoped<AccountService>();
 
         if (registerScanHostedService)
         {

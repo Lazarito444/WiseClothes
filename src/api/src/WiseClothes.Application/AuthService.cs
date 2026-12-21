@@ -218,8 +218,12 @@ public sealed class AuthService
         }
     }
 
-    /// <summary>Loads a user or throws not_found.</summary>
-    /// <param name="userId">User id.</param>
+    /// <summary>
+    /// Loads the authenticated user, or throws unauthorized when the id has
+    /// no active account (e.g. right after account deletion), so clients
+    /// drop the stale token and sign in again.
+    /// </summary>
+    /// <param name="userId">User id from the access token.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The user.</returns>
     public async Task<User> GetUserAsync(Guid userId, CancellationToken cancellationToken = default)
@@ -227,7 +231,7 @@ public sealed class AuthService
         User? user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId && !u.IsDeleted, cancellationToken).ConfigureAwait(false);
         if (user is null)
         {
-            throw AppException.NotFound(ErrorCodes.NotFound, "User not found.");
+            throw AppException.Unauthorized(ErrorCodes.InvalidCredentials, "Account no longer exists.");
         }
 
         return user;
