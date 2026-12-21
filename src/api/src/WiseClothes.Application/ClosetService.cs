@@ -3,11 +3,6 @@ using WiseClothes.Domain;
 
 namespace WiseClothes.Application;
 
-/// <summary>An opened item image ready to stream to the client.</summary>
-/// <param name="Content">Image stream (caller disposes).</param>
-/// <param name="ContentType">MIME content type.</param>
-public sealed record ItemImageContent(Stream Content, string ContentType);
-
 /// <summary>
 /// Private digital closet operations: list/filter, manual entry, the
 /// confirm/correct step for AI-suggested tags, deletion, and image access.

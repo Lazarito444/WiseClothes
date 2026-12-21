@@ -2,39 +2,6 @@ using WiseClothes.Domain;
 
 namespace WiseClothes.Application;
 
-/// <summary>One planned outfit: slot to closet item id.</summary>
-/// <param name="Selections">Slot/item pairs.</param>
-public sealed record GeneratedOutfitPlan(IReadOnlyList<OutfitItemSelection> Selections);
-
-/// <summary>
-/// Outfit generation inputs evaluated against confirmed closet items.
-/// </summary>
-/// <param name="Occasion">Target occasion.</param>
-/// <param name="Season">Target season.</param>
-/// <param name="TempMaxC">Forecast daytime high, if known.</param>
-/// <param name="ConditionCode">Forecast condition code, if known.</param>
-/// <param name="Count">Outfits to produce.</param>
-public sealed record OutfitGenerationRequest(
-    OccasionCode Occasion,
-    SeasonCode Season,
-    double? TempMaxC,
-    string? ConditionCode,
-    int Count);
-
-/// <summary>
-/// Outfit generation port. The v1 rule-based implementation lives in
-/// Application; an AI provider can replace it behind this interface.
-/// </summary>
-public interface IOutfitGenerator
-{
-    /// <summary>Generates outfit plans from the user's closet.</summary>
-    /// <param name="items">Confirmed, non-deleted closet items.</param>
-    /// <param name="request">Generation parameters.</param>
-    /// <param name="seed">Variation seed (usually the generation id).</param>
-    /// <returns>Up to the requested number of distinct plans.</returns>
-    IReadOnlyList<GeneratedOutfitPlan> Generate(IReadOnlyList<ClosetItem> items, OutfitGenerationRequest request, Guid seed);
-}
-
 /// <summary>
 /// Deterministic rule-based generator: picks a core (Top+Bottom or Dress),
 /// Footwear, and Layer/Outerwear when the weather is cold or wet. Candidates

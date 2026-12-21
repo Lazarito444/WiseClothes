@@ -512,23 +512,3 @@ static async Task<User> CurrentUserAsync(HttpContext context, AuthService auth, 
 static ClosetItemDto ItemForApi(ClosetItem item) => Mapping.ToDto(item);
 
 static OutfitDto OutfitForApi(Outfit outfit) => Mapping.ToDto(outfit);
-
-/// <summary>Exposes the generated Program class to integration tests.</summary>
-public partial class Program
-{
-}
-
-/// <summary>Stripe checkout creation request (URLs fall back to server config).</summary>
-/// <param name="SuccessUrl">Redirect URL after payment.</param>
-/// <param name="CancelUrl">Redirect URL on cancellation.</param>
-internal sealed record CheckoutRequest(string? SuccessUrl, string? CancelUrl);
-
-/// <summary>Invite-code creation request.</summary>
-/// <param name="MaxUses">Maximum redemptions.</param>
-internal sealed record CreateInviteRequest(int? MaxUses);
-
-/// <summary>Outfit patch request.</summary>
-/// <param name="Title">New title.</param>
-/// <param name="Occasion">New occasion.</param>
-/// <param name="Season">New season.</param>
-internal sealed record UpdateOutfitRequest(string? Title, OccasionCode? Occasion, SeasonCode? Season);

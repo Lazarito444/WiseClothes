@@ -3,14 +3,7 @@ using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 using SkiaSharp;
-using WiseClothes.Application;
-using WiseClothes.Infrastructure;
 
 namespace WiseClothes.IntegrationTests;
 
@@ -18,65 +11,15 @@ namespace WiseClothes.IntegrationTests;
 /// End-to-end API tests against SQLite + the real HTTP pipeline (JWT,
 /// hosted scan processor, meters). Each test registers its own user.
 /// </summary>
-public sealed class ApiIntegrationTests : IClassFixture<ApiIntegrationTests.Factory>
+public sealed class ApiIntegrationTests : IClassFixture<WiseClothesApiFactory>
 {
-    private readonly Factory _factory;
+    private readonly WiseClothesApiFactory _factory;
 
     /// <summary>Creates the tests with a shared factory.</summary>
     /// <param name="factory">Test server factory.</param>
-    public ApiIntegrationTests(Factory factory)
+    public ApiIntegrationTests(WiseClothesApiFactory factory)
     {
         _factory = factory;
-    }
-
-    /// <summary>Stripe webhook secret used by the webhook integration test.</summary>
-    private const string WebhookSecret = "whsec_integration_test_secret";
-
-    /// <summary>Test web-host factory: SQLite database + temp storage per run.</summary>
-    public sealed class Factory : WebApplicationFactory<Program>
-    {
-        /// <summary>Creates the factory and configures the Stripe webhook secret via environment.</summary>
-        public Factory()
-        {
-            Environment.SetEnvironmentVariable("Stripe__WebhookSecret", WebhookSecret);
-        }
-        /// <summary>Gets the unique SQLite file for this factory run.</summary>
-        public string DatabasePath { get; } = Path.Combine(Path.GetTempPath(), "wiseclothes-tests-" + Guid.NewGuid().ToString("N") + ".db");
-
-        /// <summary>Gets the unique storage root for this factory run.</summary>
-        public string StorageRoot { get; } = Path.Combine(Path.GetTempPath(), "wiseclothes-uploads-" + Guid.NewGuid().ToString("N"));
-
-        /// <summary>Configures the test host.</summary>
-        /// <param name="builder">Web host builder.</param>
-        protected override void ConfigureWebHost(IWebHostBuilder builder)
-        {
-            builder.UseEnvironment("Development");
-            Dictionary<string, string?> settings = new Dictionary<string, string?>
-            {
-                ["ConnectionStrings:Default"] = "Data Source=" + DatabasePath,
-                ["Database:Provider"] = "Sqlite",
-                ["Jwt:SigningKey"] = "wiseclothes-integration-test-signing-key-32",
-                ["Storage:RootPath"] = StorageRoot,
-                ["Billing:DevActivationEnabled"] = "true",
-            };
-            builder.ConfigureAppConfiguration((context, config) => config.AddInMemoryCollection(settings));
-            builder.ConfigureServices(services =>
-            {
-                List<ServiceDescriptor> toRemove = services
-                    .Where(d => d.ServiceType == typeof(DbContextOptions<WiseClothesDbContext>)
-                        || d.ServiceType == typeof(WiseClothesDbContext)
-                        || d.ServiceType == typeof(IAppDbContext)
-                        || d.ServiceType.FullName?.Contains("DbContextOptions", StringComparison.Ordinal) == true)
-                    .ToList();
-                foreach (ServiceDescriptor descriptor in toRemove)
-                {
-                    services.Remove(descriptor);
-                }
-
-                services.AddDbContext<WiseClothesDbContext>(options => options.UseSqlite("Data Source=" + DatabasePath));
-                services.AddScoped<IAppDbContext>(provider => provider.GetRequiredService<WiseClothesDbContext>());
-            });
-        }
     }
 
     /// <summary>Health is anonymous; profile requires a token.</summary>
@@ -281,7 +224,7 @@ public sealed class ApiIntegrationTests : IClassFixture<ApiIntegrationTests.Fact
         string accessToken = registered.RootElement.GetProperty("accessToken").GetString()!;
 
         string payload = "{\"id\":\"evt_test\",\"object\":\"event\",\"type\":\"checkout.session.completed\",\"data\":{\"object\":{\"id\":\"cs_test\",\"object\":\"checkout.session\",\"mode\":\"subscription\",\"client_reference_id\":\"" + userId + "\",\"customer\":\"cus_test\",\"subscription\":\"sub_test\",\"metadata\":{\"userId\":\"" + userId + "\"}}}}";
-        string signature = SignWebhook(WebhookSecret, payload);
+        string signature = SignWebhook(WiseClothesApiFactory.WebhookSecret, payload);
 
         using HttpRequestMessage webhookRequest = new HttpRequestMessage(HttpMethod.Post, "/billing/webhook");
         webhookRequest.Content = new StringContent(payload, Encoding.UTF8, "application/json");
@@ -326,11 +269,6 @@ public sealed class ApiIntegrationTests : IClassFixture<ApiIntegrationTests.Fact
             return "t=" + timestamp + ",v1=" + Convert.ToHexString(hash).ToLowerInvariant();
         }
     }
-
-    /// <summary>Token pair returned by auth endpoints.</summary>
-    /// <param name="AccessToken">Access token.</param>
-    /// <param name="RefreshToken">Refresh token.</param>
-    private sealed record AuthTokens(string AccessToken, string RefreshToken);
 
     private static string NewEmail(string prefix) => prefix + "-" + Guid.NewGuid().ToString("N")[..8] + "@wiseclothes.test";
 
