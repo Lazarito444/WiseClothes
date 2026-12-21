@@ -69,6 +69,17 @@ import { SUPPORTED_LOCALES } from '../core/i18n';
       <button type="button" class="ghost" (click)="toggleMode()">
         {{ mode() === 'register' ? i18n.t('haveAccount') : i18n.t('noAccount') }}
       </button>
+      <div *ngIf="mode() === 'login'" style="margin-top:0.8rem">
+        <button type="button" class="ghost" (click)="toggleForgot()">{{ i18n.t('forgotPassword') }}</button>
+        <div *ngIf="forgotOpen()">
+          <label style="display:flex; flex-direction:column; gap:0.3rem; font-weight:600; font-size:0.9rem">
+            {{ i18n.t('email') }}
+            <input name="forgotEmail" type="email" [(ngModel)]="forgotEmail" />
+          </label>
+          <button type="button" (click)="sendForgot()">{{ i18n.t('sendResetLink') }}</button>
+          <p *ngIf="forgotSent()" class="hint">{{ i18n.t('forgotSent') }}</p>
+        </div>
+      </div>
     </div>
   `,
 })
@@ -84,6 +95,15 @@ export class AuthPage {
 
   /** Busy flag while submitting. */
   public readonly busy = signal(false);
+
+  /** Whether the forgot-password form is open. */
+  public readonly forgotOpen = signal(false);
+
+  /** Whether the reset email request was sent. */
+  public readonly forgotSent = signal(false);
+
+  /** Email used for the forgot-password request. */
+  public forgotEmail = '';
 
   /** Localized error text. */
   public readonly error = signal<string | null>(null);
@@ -111,6 +131,25 @@ export class AuthPage {
 
   /** Router for post-login navigation. */
   private readonly router = inject(Router);
+
+  /**
+   * Opens/closes the forgot-password form.
+   */
+  public toggleForgot(): void {
+    this.forgotOpen.set(!this.forgotOpen());
+    this.forgotSent.set(false);
+  }
+
+  /**
+   * Requests a reset email; the UI stays generic (no account enumeration).
+   */
+  public sendForgot(): void {
+    this.error.set(null);
+    this.api.forgotPassword(this.forgotEmail.trim()).subscribe({
+      next: () => this.forgotSent.set(true),
+      error: (err: unknown) => this.error.set(this.api.errorMessage(err, this.i18n.labels())),
+    });
+  }
 
   /**
    * Switches between sign-in and registration.

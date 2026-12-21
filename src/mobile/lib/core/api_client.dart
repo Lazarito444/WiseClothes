@@ -261,6 +261,14 @@ class ApiClient {
     return MeterSummary.fromJson(decoded);
   }
 
+  /// Requests a password-reset email (the API always answers generically).
+  Future<void> forgotPassword(String email) async {
+    await _post(
+      '/api/v1/auth/password/forgot',
+      <String, Object?>{'email': email},
+    );
+  }
+
   /// Downloads the account export document as raw JSON bytes.
   Future<Uint8List> exportAccount() async {
     final http.Response response = await _send(

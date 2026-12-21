@@ -331,6 +331,34 @@ export class ApiService {
   }
 
   /**
+   * Requests a password-reset email (the API always answers generically).
+   * @param email account email
+   * @returns completion
+   */
+  public forgotPassword(email: string): Observable<unknown> {
+    return this.http.post(`${environment.apiBaseUrl}/api/v1/auth/password/forgot`, { email });
+  }
+
+  /**
+   * Sets a new password with the emailed token, revoking all sessions.
+   * @param token emailed token
+   * @param newPassword new password
+   * @returns completion
+   */
+  public resetPassword(token: string, newPassword: string): Observable<unknown> {
+    return this.http.post(`${environment.apiBaseUrl}/api/v1/auth/password/reset`, { token, newPassword });
+  }
+
+  /**
+   * Verifies the email with the emailed token (single use).
+   * @param token emailed token
+   * @returns completion
+   */
+  public verifyEmail(token: string): Observable<unknown> {
+    return this.http.post(`${environment.apiBaseUrl}/api/v1/auth/email/verify`, { token });
+  }
+
+  /**
    * Downloads all data stored about the caller as a JSON file.
    * @returns the export document as a blob response
    */

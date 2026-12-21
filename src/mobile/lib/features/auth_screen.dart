@@ -100,6 +100,55 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  Future<void> _forgotPassword() async {
+    final TextEditingController email = TextEditingController(text: _email.text.trim());
+    final bool? send = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: Text(widget.strings.t('forgotPassword')),
+        content: TextField(
+          controller: email,
+          keyboardType: TextInputType.emailAddress,
+          decoration: InputDecoration(
+            labelText: widget.strings.t('email'),
+            border: const OutlineInputBorder(),
+          ),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(widget.strings.t('cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(widget.strings.t('sendResetLink')),
+          ),
+        ],
+      ),
+    );
+    final String address = email.text.trim();
+    email.dispose();
+    if (send != true || !mounted) {
+      return;
+    }
+    try {
+      await widget.api.forgotPassword(address);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(widget.strings.t('forgotSent'))),
+        );
+      }
+    } on ApiException catch (error) {
+      if (mounted) {
+        setState(() => _error = _message(error));
+      }
+    } on Exception catch (error) {
+      if (mounted) {
+        setState(() => _error = _message(error));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = widget.strings;
@@ -196,6 +245,11 @@ class _AuthScreenState extends State<AuthScreen> {
                       : strings.t('noAccount'),
                 ),
               ),
+              if (!_registerMode)
+                TextButton(
+                  onPressed: _forgotPassword,
+                  child: Text(strings.t('forgotPassword')),
+                ),
             ],
           ),
         ),

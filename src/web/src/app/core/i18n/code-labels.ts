@@ -34,6 +34,7 @@ export const CODE_LABELS: Record<Locale, Record<string, string>> = {
     image_too_small: 'That photo is too small — please retake it (free).',
     billing_not_configured: 'Billing is not configured yet.',
     billing_invalid_signature: 'Billing webhook signature invalid.',
+    invalid_action_token: 'That link is invalid or expired. Request a new one.',
   },
   es: {
     Top: 'Parte superior', Bottom: 'Parte inferior', Layer: 'Capa intermedia', Outerwear: 'Prenda exterior', Footwear: 'Calzado', Dress: 'Vestido', Accessory: 'Accesorio',
@@ -65,6 +66,7 @@ export const CODE_LABELS: Record<Locale, Record<string, string>> = {
     image_too_small: 'La foto es demasiado pequeña: repítela (gratis).',
     billing_not_configured: 'La facturación aún no está configurada.',
     billing_invalid_signature: 'Firma del webhook de facturación inválida.',
+    invalid_action_token: 'Ese enlace no es válido o expiró. Pide uno nuevo.',
   },
   'pt-BR': {
     Top: 'Parte superior', Bottom: 'Parte inferior', Layer: 'Camada intermediária', Outerwear: 'Peça externa', Footwear: 'Calçados', Dress: 'Vestido', Accessory: 'Acessório',
@@ -96,5 +98,6 @@ export const CODE_LABELS: Record<Locale, Record<string, string>> = {
     image_too_small: 'A foto é pequena demais — refaça (grátis).',
     billing_not_configured: 'A cobrança ainda não foi configurada.',
     billing_invalid_signature: 'Assinatura do webhook de cobrança inválida.',
+    invalid_action_token: 'Esse link é inválido ou expirou. Peça um novo.',
   },
 };
