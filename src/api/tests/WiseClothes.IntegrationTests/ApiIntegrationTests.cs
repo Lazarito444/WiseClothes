@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -27,9 +29,17 @@ public sealed class ApiIntegrationTests : IClassFixture<ApiIntegrationTests.Fact
         _factory = factory;
     }
 
+    /// <summary>Stripe webhook secret used by the webhook integration test.</summary>
+    private const string WebhookSecret = "whsec_integration_test_secret";
+
     /// <summary>Test web-host factory: SQLite database + temp storage per run.</summary>
     public sealed class Factory : WebApplicationFactory<Program>
     {
+        /// <summary>Creates the factory and configures the Stripe webhook secret via environment.</summary>
+        public Factory()
+        {
+            Environment.SetEnvironmentVariable("Stripe__WebhookSecret", WebhookSecret);
+        }
         /// <summary>Gets the unique SQLite file for this factory run.</summary>
         public string DatabasePath { get; } = Path.Combine(Path.GetTempPath(), "wiseclothes-tests-" + Guid.NewGuid().ToString("N") + ".db");
 
@@ -249,6 +259,72 @@ public sealed class ApiIntegrationTests : IClassFixture<ApiIntegrationTests.Fact
         using JsonDocument doc = await JsonDocument.ParseAsync(await activate.Content.ReadAsStreamAsync());
         Assert.Equal("Premium", doc.RootElement.GetProperty("subscriptionTier").GetString());
         Assert.Equal(-1, doc.RootElement.GetProperty("meters").GetProperty("generationsLimitThisWeek").GetInt32());
+    }
+
+    /// <summary>Stripe webhook grants Premium; bad signatures and unconfigured checkout are rejected.</summary>
+    [Fact]
+    public async Task StripeWebhookGrantsPremium()
+    {
+        string email = NewEmail("stripe");
+        using HttpClient anon = _factory.CreateClient();
+        HttpResponseMessage register = await anon.PostAsJsonAsync("/api/v1/auth/register", new
+        {
+            email,
+            password = "Password123!",
+            displayName = "Stripe User",
+            locale = "en-US",
+            timeZoneId = "UTC",
+        });
+        Assert.Equal(HttpStatusCode.Created, register.StatusCode);
+        using JsonDocument registered = await JsonDocument.ParseAsync(await register.Content.ReadAsStreamAsync());
+        string userId = registered.RootElement.GetProperty("user").GetProperty("id").GetString()!;
+        string accessToken = registered.RootElement.GetProperty("accessToken").GetString()!;
+
+        string payload = "{\"id\":\"evt_test\",\"object\":\"event\",\"type\":\"checkout.session.completed\",\"data\":{\"object\":{\"id\":\"cs_test\",\"object\":\"checkout.session\",\"mode\":\"subscription\",\"client_reference_id\":\"" + userId + "\",\"customer\":\"cus_test\",\"subscription\":\"sub_test\",\"metadata\":{\"userId\":\"" + userId + "\"}}}}";
+        string signature = SignWebhook(WebhookSecret, payload);
+
+        using HttpRequestMessage webhookRequest = new HttpRequestMessage(HttpMethod.Post, "/billing/webhook");
+        webhookRequest.Content = new StringContent(payload, Encoding.UTF8, "application/json");
+        webhookRequest.Headers.TryAddWithoutValidation("Stripe-Signature", signature);
+        HttpResponseMessage webhook = await anon.SendAsync(webhookRequest);
+        Assert.Equal(HttpStatusCode.OK, webhook.StatusCode);
+        using JsonDocument webhookDoc = await JsonDocument.ParseAsync(await webhook.Content.ReadAsStreamAsync());
+        Assert.Equal("CheckoutCompleted", webhookDoc.RootElement.GetProperty("kind").GetString());
+
+        using HttpClient client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        HttpResponseMessage me = await client.GetAsync("/api/v1/me");
+        using JsonDocument meDoc = await JsonDocument.ParseAsync(await me.Content.ReadAsStreamAsync());
+        Assert.Equal("Premium", meDoc.RootElement.GetProperty("subscriptionTier").GetString());
+
+        // Tampered payload with the original signature is rejected.
+        string tampered = payload.Replace("cus_test", "cus_evil", StringComparison.Ordinal);
+        using HttpRequestMessage badRequest = new HttpRequestMessage(HttpMethod.Post, "/billing/webhook");
+        badRequest.Content = new StringContent(tampered, Encoding.UTF8, "application/json");
+        badRequest.Headers.TryAddWithoutValidation("Stripe-Signature", signature);
+        HttpResponseMessage badResponse = await anon.SendAsync(badRequest);
+        Assert.Equal(HttpStatusCode.BadRequest, badResponse.StatusCode);
+
+        // Checkout without Stripe keys/price configured returns 501 billing_not_configured.
+        HttpResponseMessage checkout = await client.PostAsJsonAsync("/api/v1/me/entitlement/checkout", new { });
+        Assert.Equal(HttpStatusCode.NotImplemented, checkout.StatusCode);
+        using JsonDocument checkoutDoc = await JsonDocument.ParseAsync(await checkout.Content.ReadAsStreamAsync());
+        Assert.Equal("billing_not_configured", checkoutDoc.RootElement.GetProperty("code").GetString());
+    }
+
+    /// <summary>Builds a Stripe-style webhook signature header for a payload.</summary>
+    /// <param name="secret">Webhook signing secret.</param>
+    /// <param name="payload">Raw payload.</param>
+    /// <returns>The Stripe-Signature header value.</returns>
+    private static string SignWebhook(string secret, string payload)
+    {
+        long timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        string signedPayload = timestamp + "." + payload;
+        using (HMACSHA256 hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret)))
+        {
+            byte[] hash = hmac.ComputeHash(Encoding.UTF8.GetBytes(signedPayload));
+            return "t=" + timestamp + ",v1=" + Convert.ToHexString(hash).ToLowerInvariant();
+        }
     }
 
     /// <summary>Token pair returned by auth endpoints.</summary>

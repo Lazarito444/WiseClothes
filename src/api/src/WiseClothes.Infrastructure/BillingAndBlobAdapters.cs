@@ -202,9 +202,15 @@ public sealed class StripeBillingProvider : IBillingProvider
         Event stripeEvent;
         try
         {
-            stripeEvent = EventUtility.ConstructEvent(payloadJson, signatureHeader, _webhookSecret);
+            // Signature verification is the security gate; do not reject
+            // events whose api_version differs from this SDK build.
+            stripeEvent = EventUtility.ConstructEvent(
+                payloadJson,
+                signatureHeader,
+                _webhookSecret,
+                throwOnApiVersionMismatch: false);
         }
-        catch (StripeException)
+        catch (Exception ex) when (ex is StripeException or System.Text.Json.JsonException)
         {
             throw new AppException(
                 ErrorCodes.BillingInvalidSignature,

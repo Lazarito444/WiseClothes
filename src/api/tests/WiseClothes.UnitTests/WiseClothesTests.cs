@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using SkiaSharp;
 using WiseClothes.Application;
 using WiseClothes.Domain;
@@ -154,6 +156,55 @@ public sealed class WiseClothesTests
             AiTaggingResult corruptResult = await service.AnalyzeAsync(corrupt);
             Assert.False(corruptResult.Success);
             Assert.Equal("invalid_image", corruptResult.ErrorCode);
+        }
+    }
+
+    /// <summary>Stripe webhook mapping: a signed checkout completion maps to the user.</summary>
+    [Fact]
+    public void StripeWebhookMapsCheckoutCompleted()
+    {
+        StripeBillingProvider provider = new StripeBillingProvider("sk_test_dummy", "whsec_test_secret", "price_test");
+        string userId = Guid.NewGuid().ToString("D");
+        string payload = "{\"id\":\"evt_1\",\"object\":\"event\",\"type\":\"checkout.session.completed\",\"data\":{\"object\":{\"id\":\"cs_1\",\"object\":\"checkout.session\",\"mode\":\"subscription\",\"client_reference_id\":\"" + userId + "\",\"customer\":\"cus_123\",\"subscription\":\"sub_123\",\"metadata\":{\"userId\":\"" + userId + "\"}}}}";
+        BillingWebhookEvent mapped = provider.ConstructEvent(payload, Sign("whsec_test_secret", payload));
+        Assert.Equal(BillingEventKind.CheckoutCompleted, mapped.Kind);
+        Assert.Equal(userId, mapped.UserId);
+        Assert.Equal("cus_123", mapped.CustomerId);
+        Assert.Equal("sub_123", mapped.SubscriptionId);
+    }
+
+    /// <summary>Stripe webhook mapping: unknown events are ignored, bad signatures rejected.</summary>
+    [Fact]
+    public void StripeWebhookRejectsBadSignature()
+    {
+        StripeBillingProvider provider = new StripeBillingProvider("sk_test_dummy", "whsec_test_secret", "price_test");
+        string payload = "{\"id\":\"evt_2\",\"object\":\"event\",\"type\":\"payment_intent.succeeded\",\"data\":{\"object\":{\"id\":\"pi_1\",\"object\":\"payment_intent\"}}}";
+        string signature = Sign("whsec_test_secret", payload);
+        BillingWebhookEvent mapped = provider.ConstructEvent(payload, signature);
+        Assert.Equal(BillingEventKind.Ignored, mapped.Kind);
+
+        string tampered = payload.Replace("pi_1", "pi_9", StringComparison.Ordinal);
+        AppException ex = Assert.Throws<AppException>(() => provider.ConstructEvent(tampered, signature));
+        Assert.Equal(ErrorCodes.BillingInvalidSignature, ex.Code);
+
+        StripeBillingProvider unconfigured = new StripeBillingProvider("", "", "");
+        AppException notConfigured = Assert.Throws<AppException>(() => unconfigured.ConstructEvent(payload, signature));
+        Assert.Equal(ErrorCodes.BillingNotConfigured, notConfigured.Code);
+    }
+
+    /// <summary>Builds a Stripe-style webhook signature header for a payload.</summary>
+    /// <param name="secret">Webhook signing secret.</param>
+    /// <param name="payload">Raw payload.</param>
+    /// <returns>The Stripe-Signature header value.</returns>
+    private static string Sign(string secret, string payload)
+    {
+        long timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        string signedPayload = timestamp + "." + payload;
+        using (HMACSHA256 hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret)))
+        {
+            byte[] hash = hmac.ComputeHash(Encoding.UTF8.GetBytes(signedPayload));
+            string hex = Convert.ToHexString(hash).ToLowerInvariant();
+            return "t=" + timestamp + ",v1=" + hex;
         }
     }
 
