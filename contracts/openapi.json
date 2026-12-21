@@ -10,11 +10,13 @@
     }
   ],
   "paths": {
-    "/health": {
-      "get": {
+    "/billing/webhook": {
+      "post": {
         "tags": [
           "WiseClothes.Api"
         ],
+        "summary": "Stripe billing webhook (signature verified)",
+        "operationId": "StripeWebhook",
         "responses": {
           "200": {
             "description": "OK"
@@ -70,6 +72,28 @@
             "description": "OK"
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Delete my account (password re-authentication)",
+        "operationId": "DeleteAccount",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
       }
     },
     "/api/v1/me/meters": {
@@ -86,6 +110,20 @@
         }
       }
     },
+    "/api/v1/me/export": {
+      "get": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Download all data stored about me (JSON)",
+        "operationId": "ExportAccount",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/me/entitlement/activate": {
       "post": {
         "tags": [
@@ -93,6 +131,36 @@
         ],
         "summary": "Development-only Premium activation (30 days)",
         "operationId": "ActivatePremiumDev",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/me/entitlement/checkout": {
+      "post": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Create a Stripe Checkout session for Premium",
+        "operationId": "CreatePremiumCheckout",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CheckoutRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK"
@@ -196,7 +264,6 @@
           {
             "name": "unconfirmedOnly",
             "in": "query",
-            "required": true,
             "schema": {
               "type": "boolean"
             }
@@ -1070,6 +1137,92 @@
         }
       }
     },
+    "/api/v1/auth/email/verify": {
+      "post": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Verify email with the emailed token",
+        "operationId": "VerifyEmail",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/email/resend": {
+      "post": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Re-send the verification email",
+        "operationId": "ResendVerification",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/password/forgot": {
+      "post": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Request a password-reset email (always generic)",
+        "operationId": "ForgotPassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/password/reset": {
+      "post": {
+        "tags": [
+          "WiseClothes.Api"
+        ],
+        "summary": "Set a new password with the emailed token",
+        "operationId": "ResetPassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/auth/logout": {
       "post": {
         "tags": [
@@ -1123,6 +1276,30 @@
         ],
         "description": "Whether a calendar entry is a plan or a worn outfit log.",
         "default": "Planned"
+      },
+      "CheckoutRequest": {
+        "required": [
+          "successUrl",
+          "cancelUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "successUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Redirect URL after payment."
+          },
+          "cancelUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Redirect URL on cancellation."
+          }
+        },
+        "description": "Stripe checkout creation request (URLs fall back to server config)."
       },
       "ColorCode": {
         "enum": [
@@ -1232,6 +1409,19 @@
         },
         "description": "Manual outfit creation request (free, unmetered)."
       },
+      "DeleteAccountRequest": {
+        "required": [
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "description": "Current password."
+          }
+        },
+        "description": "Account deletion request; the password re-authenticates the user."
+      },
       "FitCode": {
         "enum": [
           "Unknown",
@@ -1242,6 +1432,19 @@
           "Tailored"
         ],
         "description": "Fit attribute codes; the taxonomy is garment-based, never gendered."
+      },
+      "ForgotPasswordRequest": {
+        "required": [
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Account email."
+          }
+        },
+        "description": "Password-reset request; always answered generically to avoid account enumeration."
       },
       "GarmentCategory": {
         "enum": [
@@ -1542,6 +1745,24 @@
         },
         "description": "Account registration request."
       },
+      "ResetPasswordRequest": {
+        "required": [
+          "token",
+          "newPassword"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Plaintext token from the email link."
+          },
+          "newPassword": {
+            "type": "string",
+            "description": "New password (minimum 8 characters)."
+          }
+        },
+        "description": "Completes a password reset with the emailed token."
+      },
       "SeasonCode": {
         "enum": [
           "Spring",
@@ -1732,6 +1953,19 @@
           }
         },
         "description": "Profile update; null fields stay unchanged."
+      },
+      "VerifyEmailRequest": {
+        "required": [
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Plaintext token from the email link."
+          }
+        },
+        "description": "Email-verification request carrying the emailed token."
       }
     }
   },

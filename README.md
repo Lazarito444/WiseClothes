@@ -44,6 +44,10 @@ cd src/web; npm.cmd install; npm.cmd start
 docker compose -f infra/docker-compose.yml --profile azure up -d azurite
 $env:Storage__Provider = "AzureBlob"   # then run the API as in step 2
 
+# Optional: API + web in containers (built from the repo root)
+docker compose -f infra/docker-compose.yml --profile app up -d --build
+# API http://localhost:5199, web http://localhost:8081
+
 # 5. Mobile: Android emulator reaches the host API at 10.0.2.2
 cd src/mobile
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:5199
@@ -59,6 +63,28 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:5199
   upgrade your system Node before running web commands). On Windows
   PowerShell use `npm.cmd`/`npx.cmd`; the `.ps1` shims may be blocked by
   execution policy.
+
+## Configuration (API)
+
+Defaults run offline; set these as env vars (`Section__Key`) in deployment:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `ConnectionStrings__Default` | local compose Postgres | Database |
+| `Database__Provider` | `Npgsql` | `Sqlite` for tests/offline |
+| `Jwt__SigningKey` | dev-only key | Required outside Development |
+| `Storage__Provider` | `Local` | `AzureBlob` for Azure/Azurite |
+| `Storage__AzureConnectionString` | `UseDevelopmentStorage=true` (Dev) | Blob credentials |
+| `Stripe__SecretKey` / `Stripe__WebhookSecret` / `Stripe__PriceId` | empty | Billing (checkout returns 501 until set) |
+| `Email__Provider` | `Log` | `Smtp` sends verification/reset mail |
+| `Email__SmtpHost` / `SmtpPort` / `SmtpUser` / `SmtpPassword` | empty / 587 | SMTP relay |
+| `App__BaseUrl` | `http://localhost:4200` | Links inside emails |
+| `Auth__RequireInviteCode` / `Auth__RequireVerifiedEmail` | `false` | Beta gating |
+| `Cors__Origins__0` | `http://localhost:4200` | Allowed web origins |
+
+Client crash reporting is DSN-gated and off by default: set `sentryDsn`
+in `src/web/src/environments/environment.ts` (or a production environment
+file) and pass `--dart-define=SENTRY_DSN=...` to Flutter.
 
 ## Commands (verified 2026-12-16 against scaffold builds)
 

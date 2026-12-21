@@ -2,7 +2,8 @@
 
 ## Status
 
-- Scaffolded 2026-12-16 with generator output only (.NET 11 solution, Angular 22.3 web, Flutter 3.50.1 mobile; no feature code yet, no CI yet). Trust each app's manifest/scripts over this file; commands below are verified against the scaffold builds, not yet against handwritten code.
+- v1 feature set implemented 2026-12-21 across all three apps (auth with rotating refresh tokens, scan/closet with async AI tagging + confirm/correct, metered outfit generation, manual builder, swaps, calendar with weather snapshots, community publish/like/save/recreate, server-side meters, Stripe billing, data export/deletion, en-US/es/pt-BR). GitHub Actions CI lives in `.github/workflows/ci.yml` (path-filtered per app). Trust each app's manifest/scripts over this file.
+- Code organization: strict DDD layering in the API and **one type per file** in all three apps (Flutter widget+State pairs stay together; EF migrations are exempt). Every new type goes in its own file named after it.
 - Product: digital AI wardrobe — scan clothes, build a digital closet, generate outfits, plan/log them in an in-app calendar, publish to a community feed.
 
 ## Stack (decided, scaffolded 2026-12-16)
@@ -10,7 +11,7 @@
 - Web: **Angular**. Mobile: **Flutter** (iOS + Android). API: **.NET (ASP.NET Core)** — single backend for both clients.
 - PostgreSQL for domain data; object storage for original photos and AI cutouts; async job queue for scan processing (upload returns immediately, AI tags arrive when ready).
 - API-first: OpenAPI contract is the source of truth, generate typed clients for Angular and Flutter. There is no shared frontend code between web and mobile — expect duplicated UI/localization work, coordinated through the API.
-- Not yet decided: AI provider(s), weather provider, auth provider, hosting, object storage, queue technology. Do not assume them; each gets an ADR when picked. Pinned scaffold versions: .NET 11.0.101, Angular 22.3.x (CLI 22.3.2), Flutter 3.50.1 / Dart 3.14.
+- Decided (ADR-0002/0003): Stripe billing, Azure Blob object storage (Azurite locally), Open-Meteo weather, Postgres-backed scan queue, JWT+BCrypt auth. AI tagging runs on a heuristic adapter behind `IAiTaggingService`; Azure AI Vision is the recommended production provider. Still undecided: hosting. Pinned scaffold versions: .NET 11.0.101, Angular 22.3.x (CLI 22.3.2), Flutter 3.50.1 / Dart 3.14.
 
 ## Commands
 
