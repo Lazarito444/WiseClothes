@@ -21,6 +21,42 @@ services:
       timeout: 5s
       retries: 12
 
+  # API + web containers for a full local stack (build from the repo root):
+  #   docker compose -f infra/docker-compose.yml --profile app up -d
+  api:
+    build:
+      context: ..
+      dockerfile: src/api/Dockerfile
+    container_name: wiseclothes-api
+    profiles: ["app"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Default: "Host=postgres;Port=5432;Database=wiseclothes;Username=wiseclothes;Password=wiseclothes_dev"
+      Jwt__SigningKey: "wiseclothes-development-signing-key-change-me-32"
+      Storage__Provider: Local
+      Storage__RootPath: /data/uploads
+      Billing__DevActivationEnabled: "true"
+      Cors__Origins__0: "http://localhost:4200"
+      Cors__Origins__1: "http://localhost:8081"
+    ports:
+      - "5199:8080"
+    volumes:
+      - wiseclothes_api_uploads:/data/uploads
+
+  web:
+    build:
+      context: ../src/web
+      dockerfile: Dockerfile
+    container_name: wiseclothes-web
+    profiles: ["app"]
+    depends_on:
+      - api
+    ports:
+      - "8081:80"
+
   # Optional local Azure Blob emulator (ADR-0003). Start explicitly:
   #   docker compose -f infra/docker-compose.yml --profile azure up -d azurite
   # then run the API with Storage__Provider=AzureBlob (its Development
@@ -39,3 +75,4 @@ services:
 volumes:
   wiseclothes_postgres_data:
   wiseclothes_azurite_data:
+  wiseclothes_api_uploads:

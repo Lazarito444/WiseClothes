@@ -1,0 +1,121 @@
+# CI gates for the monorepo. Each app is built and tested only when its
+# paths change (ADR-0001: path filters so unrelated apps are not rebuilt).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      api: ${{ steps.filter.outputs.api }}
+      web: ${{ steps.filter.outputs.web }}
+      mobile: ${{ steps.filter.outputs.mobile }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            api:
+              - 'src/api/**'
+              - 'contracts/**'
+              - '.github/workflows/ci.yml'
+            web:
+              - 'src/web/**'
+              - 'contracts/**'
+              - '.github/workflows/ci.yml'
+            mobile:
+              - 'src/mobile/**'
+              - 'contracts/**'
+              - '.github/workflows/ci.yml'
+
+  api:
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - name: Restore
+        run: dotnet restore src/api/WiseClothes.slnx
+      - name: Build (lint gate: warnings as errors)
+        run: dotnet build src/api/WiseClothes.slnx --no-restore -c Release
+      - name: Test
+        run: dotnet test src/api/WiseClothes.slnx --no-build -c Release --logger "trx;LogFileName=results.trx"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api-test-results
+          path: src/api/**/TestResults/*.trx
+
+  web:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/web/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Lint (warnings are errors)
+        run: npm run lint
+      - name: Unit tests
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: OpenAPI types are up to date
+        run: |
+          npm run api:types
+          git diff --exit-code -- src/app/core/api/generated
+
+  mobile:
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Analyze (lint gate)
+        run: flutter analyze
+      - name: Tests
+        run: flutter test
+      - name: Build debug APK
+        run: flutter build apk --debug
+
+  docker:
+    needs: [changes, api]
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build API image
+        run: docker build -f src/api/Dockerfile -t wiseclothes-api:ci .

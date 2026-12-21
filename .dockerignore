@@ -1,0 +1,12 @@
+# Repo-root Docker context (API image): exclude build output and heavy dirs.
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/.angular
+**/.dart_tool
+**/build
+**/data
+.git
+.github
+**/*.log
