@@ -51,7 +51,7 @@ jobs:
           dotnet-version: 11.0.x
       - name: Restore
         run: dotnet restore src/api/WiseClothes.slnx
-      - name: Build (lint gate: warnings as errors)
+      - name: Build with warnings as errors (lint gate)
         run: dotnet build src/api/WiseClothes.slnx --no-restore -c Release
       - name: Test
         run: dotnet test src/api/WiseClothes.slnx --no-build -c Release --logger "trx;LogFileName=results.trx"
