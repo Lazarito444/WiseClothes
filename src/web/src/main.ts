@@ -3,7 +3,7 @@ import { appConfig } from './app/app.config';
 import { App } from './app/app';
 import { initCrashReporting } from './app/core/crash-reporter';
 
-initCrashReporting();
+void initCrashReporting();
 
 bootstrapApplication(App, appConfig)
   .catch((err) => console.error(err));

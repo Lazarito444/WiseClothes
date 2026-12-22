@@ -13,7 +13,8 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   {
-    ignores: ["**/dist/**"],
+    // Generated code is do-not-edit output (contract codegen), never linted.
+    ignores: ["**/dist/**", "src/app/core/api/generated/**"],
   },
   {
     files: ["**/*.ts"],

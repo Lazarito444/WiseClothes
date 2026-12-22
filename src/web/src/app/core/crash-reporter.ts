@@ -1,5 +1,4 @@
 import { ErrorHandler, Injectable } from '@angular/core';
-import * as Sentry from '@sentry/angular';
 import { environment } from '../../environments/environment';
 
 /**
@@ -9,13 +8,15 @@ export const crashReportingEnabled = (): boolean => environment.sentryDsn.length
 
 /**
  * Initializes Sentry when a DSN is configured; a no-op otherwise, so local
- * development never sends anything.
+ * development never sends anything. The SDK is loaded lazily so it stays out
+ * of the initial bundle when crash reporting is off.
  */
-export function initCrashReporting(): void {
+export async function initCrashReporting(): Promise<void> {
   if (!crashReportingEnabled()) {
     return;
   }
 
+  const Sentry = await import('@sentry/angular');
   Sentry.init({
     dsn: environment.sentryDsn,
     environment: environment.name,
@@ -24,8 +25,8 @@ export function initCrashReporting(): void {
 }
 
 /**
- * Global Angular error handler: always logs, and forwards to Sentry when
- * crash reporting is enabled.
+ * Global Angular error handler: always logs, and forwards to Sentry (lazily
+ * loaded) when crash reporting is enabled.
  */
 @Injectable()
 export class GlobalErrorHandler implements ErrorHandler {
@@ -35,8 +36,12 @@ export class GlobalErrorHandler implements ErrorHandler {
    */
   public handleError(error: unknown): void {
     console.error(error);
-    if (crashReportingEnabled()) {
-      Sentry.captureException(error);
+    if (!crashReportingEnabled()) {
+      return;
     }
+
+    void import('@sentry/angular')
+      .then((Sentry) => Sentry.captureException(error))
+      .catch(() => undefined);
   }
 }
